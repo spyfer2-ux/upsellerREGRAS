@@ -6818,3 +6818,44 @@ Importante:
 - NAO FEITO: TikTok e Magalu (ler atividades e por 8% nos sem promocao - roteiro da secao 106); promocoes de dezembro (esperando o dono dizer a regra do preco).
 - (155.1, complemento 12h30) BELLIPARTS: __B.plan(5000) devolveu so os 3 anuncios novos da SS LIGHT; __B.run(Q,'c3-905') terminou em ~9 min (fica em "esperar" um bom tempo): __B.sum = 3 ativos, "veh ok", sem desconto. __B.run NAO devolve valor (nao usar o retorno). __B.map(): 0 novos (2.187 ja mapeados, 81 sem) - os 9 anuncios novos do C3 no ML (SS LIGHT 3, Isadora 3, BELLIPARTS 3) e as copias novas da Shopee ainda estao SEM MAPEAMENTO de armazem (rodar a Deteccao + mapeamento automatico: SSS905RN, SSS013VW; SSS510TA nao tem produto).
 - (28/11 12h32) Kit Fit: o ML recusou de novo os 8% no SSS204HD-MH8 27379422826922186 (ERROR_CREDIBILITY_DISCOUNTED_PRICE; preco 355,74 sem desconto). Nova tentativa agendada 29/11 12h30.
+
+## 156 PROMOCOES DE DEZEMBRO + PENDENCIAS DO DIA (28/11, 12h40 a 13h45) - dono: "Pode fazer as pendencias de hoje. E pra dezembro recria a promocao do Gerson com 12%"
+Codigo: gerson/dez_promo.js (window.__DZ Shopee, window.__TD TikTok, window.__CF compatibilidade). Estado: IndexedDB FX_DEZ_PROMO, FX_DEZ_HV, FX_HV_NOW_2811, FX_TK8_2811, FX_TK_DEZ, FX_COMPAT_FIX_2811, FX_MAP_2811.
+
+### 156.1 Shopee - promocoes de dezembro (10 novas, todas "upcoming", fim 31/12 23h59, sem renovacao automatica)
+- REGRA: GERSON = 12% sobre o preco cheio (promotionPrice = round(preco x 0,88; 2 casas)), mantendo no preco atual quem ja tinha 17% ou mais (91 anuncios: SSS413FD 39, SSS518TA 12, SSS712CV 10, SSS321NS 10, SSS069VW 10, FUN977-978 10 a 380,00; descontos de 18% a 21%). Outras lojas = o MESMO preco promocional de hoje (8%; ficam como estavam os 12 de 12%, ~21 de 18-19%, 9 FL852 de 5% e 1 de 1% da JhonJhon).
+- Cada promocao nova comeca 5 min depois do fim da antiga (a Shopee ACEITA promocao futura para anuncio que ainda esta em outra promocao, desde que os periodos nao se cruzem - testado com 50 e conferido):
+  - GERSON 1188127: "DEZ GER 1" (id 27379420803334960 / Shopee 530892695224366; 30/11 12h35; 957) <- OITO GER; "DEZ GER 2" (27379420803337896 / 530894305837280; 30/11 17h05; 428 + 71 com variacao = 499) <- TORRES SSS; "DEZ GER 3" (27379420803338345 / 530894360358999; 01/12 00h04; 892) <- VECTRA. Total 2.348 = todos os NORMAL da loja; 2.257 com 12% e 91 especiais.
+  - JhonJhon 1099666: "DEZ JJ 1" (27379420803339594 / 530894742040643; 30/11 12h35; 942) <- OUTUBRO; "DEZ JJ 2" (27379420803340675 / 530894859485292; 01/12 00h04; 768) <- VECTRA. Total 1.710.
+  - SSS Shopee 1108318: "DEZ SSS 1" (27379420803341515 / 530895039840324; 30/11 12h35; 950) <- TORRES; "DEZ SSS 2" (27379420803342712 / 530895203414260; 01/12 00h04; 764) <- VECTRA. Total 1.714.
+  - MULTIPARTS 1223200: "DEZ MULTI 1" (27379420803343611 / 530895404744716; 905), "DEZ MULTI 2" (27379420803344956 / 530895727706244; 977), "DEZ MULTI 3" (27379420803346147 / 530896293937319; 375 + 74 com variacao = 449), todas 01/12 00h04. Total 2.331.
+- Conferido pelo /promotion/detail de cada uma (productCount, preco de cada anuncio) e pelo cruzamento com o indice: 0 anuncio NORMAL fora das promocoes de dezembro nas 4 lojas.
+- ANUNCIO PAUSADO NAO ENTRA: a Shopee recusa "Error.product_status_changed" (11 da GERSON no teste; o resto do bloco entra). Os pausados (GERSON ~570, MULTIPARTS ~120, outras ~50 por loja que estavam nas promocoes antigas) ficam SEM promocao em dezembro: ao reativar um anuncio, incluir na promocao "DEZ ..." da loja.
+- EFEITO NA GERSON (avisado ao dono): quem estava com 15% sobre o preco de lista subido (TORRES SSS, 875) passa para 12% = preco final ~3,5% MAIOR; quem estava com 8% (OITO GER e VECTRA) passa para 12% = preco final ~4,3% MENOR.
+
+### 156.2 Shopee - anuncio COM variacao em promocao (formato capturado do codigo da tela, modulo 5501 do chunk de discount-promotions)
+- Corpo: {itemId, promotionPrice (preco da 1a variacao), purchaseLimit:null, hasVariation:1, editStatus:'add', variationInfo:'<TEXTO JSON>', totalReservedStock:''} com variationInfo = JSON.stringify([{variantId:<variationId>, variantPromotionPrice:'x.xx', totalReservedStock:'', status:'ADD', operaStatus:true}, ...]). Com variationInfo como LISTA a API responde "promotion_product_success" e nao inclui nada (armadilha). variationId e originPrice de cada variacao: POST JSON /api/shopee/product/batch-edit-index (variations[]).
+- Como achar o codigo da tela sem navegar: webpackChunkup_main.push([[Symbol()],{},req=>window.__wr=req]); chamar o carregador da rota (router.getRoutes() -> components.default()) e procurar o texto nos modulos de __wr.m.
+- DEZEMBRO: 193 anuncios com variacao (GERSON 71 -> DEZ GER 2 a 12%; MULTIPARTS 74 -> DEZ MULTI 3; SSS Shopee 22 + 2; JhonJhon 22 + 2) - 193 de 193 conferidos variacao por variacao.
+- AGORA (8% ate 30/11, regra "tudo que nao tiver promocao"): 124 anuncios com variacao que estavam sem promocao - MULTIPARTS 74 -> "OITO MULTI 3" (449); SSS Shopee 2 e JhonJhon 2 -> "VECTRA" (772 / 775); GERSON 46 -> promocao nova "OITO GER 2" (id 27379420803349606 / Shopee 530898223313172; 28/11 14h07 a 30/11 17h00, 8%; as promocoes antigas da GERSON estavam cheias). 124 de 124 conferidos. NAO sobra anuncio ativo sem promocao na Shopee.
+
+### 156.3 TikTok
+- 8% AGORA: 102 ativos sem promocao (SSS LIGHT TIKTOK 72, ISA TIK TOK 30) -> atividades "VECTRA" (SSS 27379420309897968: 395 -> 467; ISA 27379420309898025: 18 -> 48), add-product de 20 em 20, discount '8'. 102 de 102 nas listas das atividades.
+- DEZEMBRO (criacao capturada do codigo da tela - ver gerson/dez_promo.js): "DEZEMBRO" ISA (id 27379420405818252 / TikTok 7713257317000611636; 982), "DEZEMBRO" SSS (27379420405832807; 1.000) e "DEZEMBRO 2" SSS (27379420405867439; 425): NOT_START, 01/12 00h05 a 31/12 23h59, DIRECT_DISCOUNT / PRODUCT, com TODOS os ativos das 2 lojas e o MESMO desconto que tinham (SSS: 1.392 a 8%, 21 a 18%, 12 a 12%; ISA: 949 / 21 / 12). 0 falha. Inativos (SSS 42, ISA 33) ficaram fora.
+- O /api/tiktok/promotion-activity/add NAO inclui produtos (mesmo mandando products): a tela chama depois o add-product com operateType 0. 50 produtos entram em ~6 s. O check-process dessa tarefa devolve code -1 (nao usar).
+
+### 156.4 Magalu, ML e mapeamento
+- Magalu: 119 ativos; 117 com 8%, FUN977-978 com 35% (988,88 / 642,77 - nao mexido) e SSS214HD sem -> salePrice 210,67 (228,99 x 0,92) gravado por /api/magalu/product/add op 2 (releitura ok; conferir depois do sync da Magalu).
+- ML "Preco com Desconto": as 2 falhas da 155.3 passaram na 2a tentativa (SSS905RN-DLT622-MH8 772,68 e SSS905RN-V 155,36; 28/11 a 11/12). ML: 191 de 191.
+- MAPEAMENTO (regra do dono; Deteccao em Shopee 4 lojas + ML 3 lojas, depois auto-mapping em blocos de 200 nas linhas ATIVAS sem mapa, fora SSS714CV e SSS240FT-4): Shopee 307 e ML 718 mapeadas. + 24 linhas SSS714CV mapeadas a mao no SSS713CV (27379420303847744) por map-group-sku (regra). Sem mapa depois (ativos): SS LIGHT 88, Isadora 78, BELLIPARTS 50, SSS Shopee 69, JhonJhon 70, GERSON 53, MULTIPARTS 20 = 428 menos os 24 = SKU SEM PRODUTO no armazem: SSS510TA 140, SSS905RN-DLT622 71, SSS408FD 50, SSS981RN 45, SSS414FD 40, SSS905RN-V 28, FUN240-2 8, outros ~22. Perguntado ao dono se crio os produtos que faltam.
+
+### 156.5 Compatibilidade do ML - carro do titulo que faltava (aprovado: "pode fazer as pendencias")
+- Roteiro (window.__CF): leitura AO VIVO (G3.vehiclesOf) -> grava a UNIAO com os veiculos do catalogo (G3.catVeh) -> releitura ao vivo -> regrava 1 vez se nao pegou; freio se a lista diminuir. Uma chamada por vez, ~7,5 s por anuncio.
+- Catalogo: Chevrolet 58955 - Cobalt 389446 (2011-2025), Corsa Classic 389448 (2004-2009), Classic 6473 (2010-2016), Prisma 194417 (2007-2019); Volkswagen 60249 - Parati 389562 (1982-2013).
+- FEITO E CONFERIDO AO VIVO (223 anuncios: SS LIGHT 73, Isadora 77, BELLIPARTS 73): SSS716CV + Cobalt 2015-2019 (+31 veiculos) em 105; SSS743CV + Corsa Classic 2004-2009 e Classic 2010 (+45) em 73; SSS057VW + Parati 2003-2005 (+49) em 16; SSS702CV + Prisma em 16 e FUN102-103 + Prisma em 13 - Prisma SO de 2007 a 2012 (anos do titulo cortados em 2012: o Prisma de 2013 em diante e outro carro, da familia do Onix).
+- FORA: SSS013VW "Saveiro G4" (16) - titulo sem ano (regra: sem ano no titulo fica de fora); os outros achados da 155.2 (Polo Sedan, Golf, L200/Pajero, Ecosport/Frontier, Doblo, Saveiro G6 e os 911 de ano) nao foram mexidos.
+
+### 156.6 Ainda por fazer
+- SSS510TA / SSS510TA-MH3 no TikTok SSS e na Magalu; SKUs so do ML (15 SKUs / 203 anuncios, 151.3) para a MULTIPARTS; sobras da migracao (18 com variacao, 15 sem titulo unico).
+- ML: as promocoes "Preco com Desconto" acabam em 02/12 (3.860) - recriar 8% (SS LIGHT + Isadora; BELLIPARTS fora; faixa 79,00-85,78 proibida) quando vencerem.
+- 01/12 de manha: conferir se as "DEZ ..." da Shopee e as "DEZEMBRO" do TikTok entraram em andamento.
