@@ -38,8 +38,10 @@ window.PV = (() => {
   // sempre sao SKU errado no anuncio (ex.: "Par ..." com SKU de kit SSS905RN a 88,88/118,88; FUN100-101 a 139,99) e vao para o relatorio
   // como "conferir SKU/titulo". Mudanca grande so com o dono conferindo o anuncio.
   const MAX_AUTO_CHANGE_PCT = 25;
-  // loja|SKU base em espera de decisao do dono: o robo nao mexe (67.6). Vazio desde 03/11 (Isadora|SSS1306HY decidido: kit fica 699,88).
-  const HOLD = {};
+  // loja|SKU base em espera de decisao do dono: o robo nao mexe (67.6). 03/11: Isadora|SSS1306HY decidido (kit fica 699,88).
+  // 01/12/2026: SSS441FD-MHB4 virou SSS408FD-MHB4 (README 167) - preco em espera ate o dono decidir.
+  const HOLD_408 = 'SSS408FD-MHB4 (era SSS441FD-MHB4, Ecosport) esta a 178,36 e a regra Led daria 138,88: dono decide (01/12/2026)';
+  const HOLD = { 'SS LIGHT|SSS408FD': HOLD_408, 'Isadora ML|SSS408FD': HOLD_408, 'SSS Shopee|SSS408FD': HOLD_408, 'JhonJhon Parts|SSS408FD': HOLD_408, 'SSS LIGHT TIKTOK|SSS408FD': HOLD_408, 'ISA TIK TOK|SSS408FD': HOLD_408 };
   // kit com preco diferente entre lojas DE PROPOSITO (dono): nao entra na aba "Kit preco entre lojas" nem nas decisoes
   const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88' };
   // deteccao automatica de SKU com 2 blocos de preco: 3+ anuncios base fora do preco modal e pelo menos 10% do total
