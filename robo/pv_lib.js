@@ -28,9 +28,12 @@ window.PV = (() => {
   const EXCL_PRICE = new Set([]);
   // PRECO-ALVO DO KIT definido pelo dono (03/11/2026): vale em todas as lojas e veiculos; o robo grava nos anuncios base fora de promocao
   // e calcula -M/-X a partir dele (nao do preco modal). Anuncio em promocao fica como esta ate a campanha acabar.
-  //  - FUN100-101 (par universal): 54,99 ("139,99 e kit")  -> -MH8 74,99 / -XH8 94,99
+  //  - FUN100-101 (par universal): 78,88 desde 01/12/2026 (dono: "aumentar o valor dos FUN100-101 para 78,88"; era 54,99; "139,99 e kit")
+  //      -> -MH8 88,88 (dono 01/12: R$ 10 acima do par, NAO base + 20 - ver TARGET_LINE) / -XH8 pela regra base + 40
   //  - SSS905RN (kit universal): 139,99 em tudo            -> -MH8 159,99 / -XH8 179,99
-  const TARGET_KIT = { 'FUN100-101': 54.99, 'SSS905RN': 139.99 };
+  const TARGET_KIT = { 'FUN100-101': 78.88, 'SSS905RN': 139.99 };
+  // preco-alvo de uma linha (-M / -X) que NAO segue base + 20 / + 40: chave 'SKU base|linha'
+  const TARGET_LINE = { 'FUN100-101|M': 88.88 };
   // REGRA DO DONO (03/11/2026): desconto maximo de 8% em qualquer produto, em qualquer campanha. O robo NAO tira ninguem de promocao
   // (decisao 03/11: "os que estao em promocao vc deixa"), so lista no relatorio quem esta com desconto acima disso (PV.promoAudit).
   const MAX_DISCOUNT_PCT = 8;
@@ -239,7 +242,7 @@ window.PV = (() => {
           if (mx.length) res.varNoBase.push({ shop, pl: s.pl, base: g.base, skus: [...new Set(mx.map(i => i.sku))].join(' '), n: mx.length, prices: [...new Set(mx.map(i => i.price))].join(' ') });
         } else {
           for (const i of mx) {
-            const expected = round2(bp.p + ADD[i.line]);
+            const expected = TARGET_LINE[g.base + '|' + i.line] != null ? TARGET_LINE[g.base + '|' + i.line] : round2(bp.p + ADD[i.line]);
             if (Math.abs(i.price - expected) > 0.005) {
               let fixable = true, reason = '';
               if (multi) { fixable = false; reason = 'SKU em veiculos diferentes (2 blocos de preco): conferir a mao, o preco modal nao serve de base'; }
