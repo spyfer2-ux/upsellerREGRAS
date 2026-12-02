@@ -7002,3 +7002,6 @@ Codigo: gerson/dez_promo.js (window.__DZ Shopee, window.__TD TikTok, window.__CF
 - ML: os 60 voltaram SEM "Preco com Desconto" - a rotina de 03/12 (8% na SS LIGHT e na Isadora) pega; BELLIPARTS sem desconto. Magalu: 2 ativos com o preco promocional que ja tinham.
 - GERSON: os SSS710CV de la tem precos espalhados (148,00 / 158,88 / 159,90 / 168,00 / 169,88 / 173,77 / 188,88 / 198,88; -MHB4 188,88 / 205,99 / 269,99) - nao mexido.
 - ARMADILHA DO DIA (Chrome): com o painel lateral aberto, muitas chamadas respondem "Tool failed in the extension" mas EXECUTAM. Regra: todo comando que grava vai com trava (window.__xxg) e roda em segundo plano; a leitura do resultado e uma chamada curta separada, repetida ate responder.
+
+# 171. 02/12/2026 (12h35): KIT FIT - O ULTIMO DOS 27 ENTROU NOS 8%
+- SSS204HD-MH8 (id 27379422826922186, preco 355,74): o "Preco com Desconto" a 327,28 (ate 09/12) foi ACEITO na tentativa de 02/12 (check-process 1 de 1; depois do sync discountPrice 327,28). O ML tinha recusado em 26, 27, 28 e 29/11 com ERROR_CREDIBILITY_DISCOUNTED_PRICE (preco recem-alterado) - passou ~8 dias depois da mudanca de preco. Os 27 do Kit Fit estao com 8%. Fim das tentativas diarias (secoes 135 e 149).
