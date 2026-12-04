@@ -22,7 +22,7 @@
   RC.VER = '2026-12-04';
   RC.DAYS = 60;            // mais de 60 dias de criacao
   RC.CAP_ML = 40;          // por loja por dia
-  RC.CAP_SP = 20;          // por loja por dia
+  RC.CAP_SP = 20;          // por loja por dia (Shopee: no maximo 20 copias prontas esperando o OK por loja; sem OK, nao cria mais)
   RC.EXCL_ATE = '2026-12-11';  // os 20 controles do piloto ficam fora ate esta data (README 179)
   RC.ML = [['SSL', '1079313', 'SS LIGHT'], ['ISA', '1104549', 'Isadora ML'], ['BEL', '1204662', 'BELLIPARTS']];
   RC.SP = [['SSP', '1108318', 'SSS Shopee'], ['JJ', '1099666', 'JhonJhon Parts'], ['GER', '1188127', 'GERSON'], ['MP', '1223200', 'MULTIPARTS']];
@@ -366,7 +366,7 @@
       rows = await RC.readSP(); const P2 = RC.candSP(rows, ex); const synced = new Set(toSync.map(x => String(x.itemId)));
       for (const [k, id] of RC.SP) run.sp[k].cand = (P2[id] || []).filter(x => synced.has(String(x.itemId))).length;
       if (!opt.dry) {
-        for (const [k, id] of RC.SP) { const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, RC.CAP_SP); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.wait && !I.err) run.sp[k].prontos++; if (I.err) run.sp[k].erros++; } }
+        for (const [k, id] of RC.SP) { const room = Math.max(0, RC.CAP_SP - RC.pend().filter(I => I.pl === 'SP' && I.shopId === id).length); run.sp[k].vaga = room; const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, room); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.wait && !I.err) run.sp[k].prontos++; if (I.err) run.sp[k].erros++; } }
       }
     }
     run.pend = RC.pend().length; RC.st.runs.push(run); if (RC.st.runs.length > 90) RC.st.runs.shift(); await RC.save(); S.fase = 'fim';
@@ -375,7 +375,7 @@
   RC.txt = () => {
     const r = RC.cur || {}; const out = ['Recriacao diaria ' + (r.day || day()) + (r.dry ? ' (so leitura)' : '')];
     for (const [k, , n] of RC.ML) if (r.ml && r.ml[k]) out.push('ML ' + n + ': ' + r.ml[k].cand + ' candidatos, ' + r.ml[k].feitos + ' recriados, ' + r.ml[k].erros + ' erros');
-    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push('Shopee ' + n + ': ' + r.sp[k].antes + ' na fila (mais de 60 dias, 0/0), ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].prontos + ' copias prontas, ' + r.sp[k].erros + ' erros');
+    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push('Shopee ' + n + ': ' + r.sp[k].antes + ' na fila (mais de 60 dias, 0/0), ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].prontos + ' copias prontas, ' + r.sp[k].erros + ' erros' + (r.sp[k].vaga === 0 ? ' (sem vaga: 20 esperando o OK)' : ''));
     const today = Object.values((RC.st && RC.st.items) || {}).filter(I => I.day === (r.day || day()));
     for (const I of today.filter(I => I.err)) out.push('ERRO ' + I.pl + ' ' + I.shop + ' ' + I.sku + ' ' + I.item + ': ' + I.step);
     const ml = today.filter(I => I.pl === 'ML' && I.newItem);
