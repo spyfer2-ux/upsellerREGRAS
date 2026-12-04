@@ -5,6 +5,7 @@
 //   garantia e tipo de anuncio), PAUSA o velho, publica o novo, grava a compatibilidade do velho (ML), o desconto que o velho tinha
 //   e o mapeamento (mapa do velho; sem mapa -> SKU igual, sufixo de Led/Xenon cai no produto base).
 // EXCLUIR O VELHO e definitivo: so com o OK do dono no chat para a lista exata (RC.pendTxt()); ai RC.del([itens]).
+// SHOPEE: o UpSeller nao publica nome repetido -> a copia fica PRONTA em rascunho e o velho segue ATIVO ate o OK; RC.del exclui e publica.
 // Uso, aba PROPRIA do UpSeller (https://app.upseller.com/pt/home), depois de:
 //   (0,eval)(await (await fetch('https://raw.githubusercontent.com/spyfer2-ux/upsellerREGRAS/main/gerson/gerson_lib.js')).text()); await __G.boot();
 //   window.__get=k=>__G.idb.get(k); (0,eval)(await __get('G3_DAYLIB')); await __dayBoot();
@@ -193,7 +194,9 @@
     }
   };
   const spEdit = async id => { try { return (await G.xEdit('SP', id)).raw || {}; } catch (e) { return {}; } };
-  const reactSP = async I => { if (!I.paused) return; await post('/api/shopee/product/updateUnlist', { flag: 'true', ids: I.oldId }); I.paused = 0; I.react = 1; };
+  // SHOPEE: o UpSeller NAO publica nome repetido (batch-publish devolve duplicateList "Shopee_Listings.Duplicated", visto em 04/12),
+  // nem com o velho pausado. Entao: rascunho com o mesmo nome fica PRONTO, o velho continua ATIVO ate o OK do dono;
+  // no OK: exclui o velho e publica o novo na hora (RC.del -> RC.spFinish).
   RC.spOne = async x => {
     const it = String(x.itemId), sid = String(x.shopId), code = (RC.SP.find(a => a[1] === sid) || [])[0];
     const I = RC.st.items[it] = RC.st.items[it] || { pl: 'SP', item: it, oldId: idOf(x), shop: code, shopId: sid, sku: String(x.itemSku).trim(), t: x.name, price: num(x.price), sale: num(x.isPromotion) ? num(x.salePrice) : 0, promo: x.promotion ? String(x.promotion) : '', age: Math.floor(ageD(x.platformCreateTime)), day: day(), step: 'inicio' };
@@ -208,27 +211,22 @@
         const a = await spEdit(I.oldId), b = await spEdit(I.newId);
         const ok = a.name && a.name === b.name && String(a.itemSku || '').trim() === String(b.itemSku || '').trim() && num(a.price) === num(b.price) && a.description === b.description && a.mainImage === b.mainImage && String(a.categoryId) === String(b.categoryId);
         if (!ok) return fail('rascunho diferente do velho');
-        I.chk = 1; await RC.save();
+        I.chk = 1;
       }
-      if (!I.paused) {
-        for (let t = 0; t < 3 && !I.paused; t++) { await post('/api/shopee/product/updateUnlist', { flag: 'false', ids: I.oldId }); await sleep(10000); const a = await spEdit(I.oldId); if (a.productStatus === 'UNLIST') I.paused = 1; }
-        if (!I.paused) return fail('velho nao pausou');
-        I.step = 'velho pausado'; await RC.save();
-      }
-      if (!I.newItem) {
-        const r = await post('/api/shopee/product/batch-publish', { ids: I.newId, anyway: 'false' });
-        if (r.code !== 0) { const m = JSON.stringify(r).slice(0, 140); if (/repeat|duplic|same/i.test(m)) { I.wait = 1; I.step = 'novo espera a exclusao do velho (nome repetido)'; await RC.save(); return I; } await reactSP(I); return fail('publicar ' + m); }
-        for (let t = 0; t < 40 && !I.newItem; t++) { await sleep(6000); const b = await spEdit(I.newId); if (b.itemId && b.productStatus === 'NORMAL') I.newItem = String(b.itemId); else if (b.state === 'fail') break; }
-        if (!I.newItem) {
-          const f = await post('/api/shopee/product/index', { state: 'fail', sortName: 3, sortValue: 0, pageNum: 1, pageSize: 100 });
-          const row = ((f.data && f.data.list) || []).find(z => idOf(z) === I.newId); const m = row ? String(row.errMsg || '') : 'nao ficou NORMAL em 4 min';
-          if (/repeat|duplic|same name|nome/i.test(m)) { I.wait = 1; I.step = 'novo espera a exclusao do velho (' + m.slice(0, 60) + ')'; await RC.save(); return I; }
-          await reactSP(I); return fail('Shopee: ' + m.slice(0, 100) + ' (velho reativado)');
-        }
-        I.step = 'novo no ar'; await RC.save();
-      }
-      I.step = 'ok'; await RC.save(); L('SP ' + code + ' ' + I.sku + ' ' + it + ' -> ' + I.newItem); return I;
+      I.wait = 1; I.step = 'rascunho pronto: publica logo depois da exclusao do velho'; await RC.save(); L('SP ' + code + ' ' + I.sku + ' ' + it + ' rascunho pronto'); return I;
     } catch (e) { if (/SESSAO/.test(e.message)) throw e; return fail('exc ' + e.message); }
+  };
+  // publica o novo depois que o velho saiu (exclusao aprovada pelo dono, pela lib ou pela tela)
+  RC.spFinish = async I => {
+    const r = await post('/api/shopee/product/batch-publish', { ids: I.newId, anyway: 'false' }); const dd = (r && r.data) || {};
+    if ((dd.duplicateList || []).some(z => String(z.id) === I.newId)) { I.step = 'ERRO novo ainda com nome repetido (o velho saiu mesmo?)'; I.err = 1; await RC.save(); return I; }
+    const fl = (dd.failList || []).find(z => String(z.id) === I.newId);
+    if (r.code !== 0 || fl) { I.step = 'ERRO publicar ' + JSON.stringify(fl || r).slice(0, 120); I.err = 1; await RC.save(); return I; }
+    for (let t = 0; t < 40 && !I.newItem; t++) { await sleep(6000); const b = await spEdit(I.newId); if (b.itemId && b.productStatus === 'NORMAL') I.newItem = String(b.itemId); else if (b.state === 'fail') break; }
+    if (!I.newItem) { const f = await post('/api/shopee/product/index', { state: 'fail', sortName: 3, sortValue: 0, pageNum: 1, pageSize: 100 }); const row = ((f.data && f.data.list) || []).find(z => idOf(z) === I.newId); I.step = 'ERRO Shopee: ' + (row ? String(row.errMsg || '').slice(0, 100) : 'nao ficou NORMAL em 4 min (conferir amanha)'); I.err = 1; await RC.save(); return I; }
+    I.wait = 0; I.err = 0; I.pubDay = day(); I.step = 'novo no ar'; await RC.save();
+    await RC.promoSP([I]); await RC.mapAll('shopee', [I]);
+    L('SP ' + I.shop + ' ' + I.sku + ' ' + I.item + ' -> ' + I.newItem); return I;
   };
   // promocao de desconto da loja: o novo entra com o MESMO preco promocional que o velho tinha
   RC.promoSP = async list => {
@@ -278,30 +276,50 @@
   };
 
   // ---------------- EXCLUSAO (SO COM OK DO DONO NO CHAT) ----------------
-  RC.pend = () => Object.values((RC.st && RC.st.items) || {}).filter(I => I.paused && !I.del && (I.newItem || I.wait));
-  RC.pendTxt = () => RC.pend().map(I => [I.pl === 'ML' ? 'ML' : 'Shopee', RC.ML.concat(RC.SP).find(a => a[1] === I.shopId)[2], I.sku, I.item, I.t, I.newItem ? 'novo ' + I.newItem : 'novo publica depois'].join(' | ')).join('\n');
+  // pendentes: ML = novo no ar e velho PAUSADO; Shopee = rascunho novo pronto e velho ainda ATIVO
+  RC.pend = () => Object.values((RC.st && RC.st.items) || {}).filter(I => !I.del && !I.err && ((I.pl === 'ML' && I.paused && I.newItem) || (I.pl === 'SP' && I.wait && I.newId)));
+  RC.pendTxt = () => RC.pend().map(I => [I.pl === 'ML' ? 'ML' : 'Shopee', RC.ML.concat(RC.SP).find(a => a[1] === I.shopId)[2], I.sku, I.item, I.t, I.pl === 'ML' ? 'novo no ar ' + I.newItem + ' (velho pausado)' : 'velho ativo; novo pronto, publica logo depois da exclusao'].join(' | ')).join('\n');
+  // velho da Shopee ja saiu? (erro de rede NAO conta como 'saiu')
+  const spGone = async I => { for (let t = 0; t < 2; t++) { let e = null; try { e = await G.xEdit('SP', I.oldId); } catch (x) { await sleep(4000); continue; } const a = (e && e.raw) || {}; if (e && e.code === 0 && a.itemId) return a.state === 'deleted' || /delete/i.test(String(a.productStatus || '')); if (e && e.code !== 0) return true; } return false; };
+  const mlGone = async I => !upOf(await editML(I.oldId), I.oldId);
   RC.del = async items => {
-    await RC.load(); const out = { ok: 0, err: [] };
+    await RC.load(); const out = { ok: 0, err: [], publicados: 0 };
     for (const it of items) {
       const I = RC.st.items[String(it)];
-      if (!I || I.del || !I.paused) { out.err.push(it + ' nao esta na lista de pendentes'); continue; }
+      if (!I || !RC.pend().includes(I)) { out.err.push(it + ' nao esta na lista de pendentes'); continue; }
       let r;
+      try {
       if (I.pl === 'ML') {
+        if (await mlGone(I)) { I.del = 'ja tinha saido ' + day(); out.ok++; await RC.save(); continue; }
         const ub = upOf(await editML(I.newId), I.newId);
         if (!ub || ub.itemList[0].productStatus !== 'active') { out.err.push(it + ' novo nao esta ativo: velho fica'); continue; }
         r = await post1('/api/mercado/product/one-delete', { productId: I.oldId, isOnline: 1 });
       } else {
-        r = await post1('/api/shopee/product/batch-delete', { ids: I.oldId, isOnline: 1 });
-        if (r.code === 0 && typeof r.data === 'string') { const pm = await proc(r.data, 3 * 60e3); const f = (pm && pm.data && pm.data.failList) || []; if (f.length) r = { code: -5, msg: JSON.stringify(f).slice(0, 120) }; }
+        if (await spGone(I)) r = { code: 0 };
+        else {
+          r = await post1('/api/shopee/product/batch-delete', { ids: I.oldId, isOnline: 1 });
+          if (r.code === 0 && typeof r.data === 'string') { const pm = await proc(r.data, 3 * 60e3); const f = (pm && pm.data && pm.data.failList) || []; if (f.length) r = { code: -5, msg: JSON.stringify(f).slice(0, 120) }; }
+        }
       }
-      if (r.code === 0) { I.del = new Date().toISOString(); I.step = 'velho excluido'; out.ok++; }
-      else { out.err.push(it + ' ' + JSON.stringify(r).slice(0, 120)); if (r.code === 10001 || /verif|risk|codigo/i.test(JSON.stringify(r))) { out.parou = 'O UpSeller pediu codigo de verificacao por e-mail: o dono exclui pela tela'; await RC.save(); break; } }
+      if (r.code === 0) {
+        I.del = new Date().toISOString(); I.step = 'velho excluido'; out.ok++; await RC.save();
+        if (I.pl === 'SP') { await sleep(5000); await RC.spFinish(I); if (I.newItem) out.publicados++; else out.err.push(it + ' ' + I.step); }
+      } else { out.err.push(it + ' ' + JSON.stringify(r).slice(0, 120)); if (r.code === 10001 || /verif|risk|codigo/i.test(JSON.stringify(r))) { out.parou = 'O UpSeller pediu codigo de verificacao por e-mail: o dono exclui pela tela (depois a rotina publica os novos sozinha)'; await RC.save(); break; } }
+      } catch (e) { if (/SESSAO/.test(e.message)) { out.parou = e.message; break; } out.err.push(it + ' exc ' + e.message); }
       await RC.save(); await sleep(1500);
     }
-    // Shopee que esperava o nome ficar livre: publica agora
-    const W2 = Object.values(RC.st.items).filter(I => I.pl === 'SP' && I.wait && I.del && !I.newItem);
-    for (const I of W2) { I.wait = 0; I.paused = 0; const r = await post('/api/shopee/product/batch-publish', { ids: I.newId, anyway: 'false' }); I.step = r.code === 0 ? 'novo publicado depois da exclusao (conferir amanha)' : 'ERRO publicar depois da exclusao ' + JSON.stringify(r).slice(0, 80); }
     await RC.save(); return out;
+  };
+  // todo dia, antes de tudo: velho que o dono excluiu pela tela -> marca; Shopee -> publica o novo que esperava
+  RC.sweep = async () => {
+    let ml = 0, sp = 0;
+    for (const I of RC.pend()) {
+      try {
+        if (I.pl === 'ML' && await mlGone(I)) { I.del = 'excluido fora da rotina ' + day(); ml++; }
+        if (I.pl === 'SP' && await spGone(I)) { I.del = 'excluido fora da rotina ' + day(); await RC.spFinish(I); sp++; }
+      } catch (e) { if (/SESSAO/.test(e.message)) throw e; }
+    }
+    await RC.save(); return { ml, sp };
   };
 
   // ---------------- PILOTO (04/12): 20 recriados x 20 controles ----------------
@@ -323,6 +341,7 @@
   RC.run = async opt => {
     await RC.load(); const ex = await RC.excl();
     const run = RC.cur = { day: day(), at: new Date().toISOString(), dry: !!opt.dry, ml: {}, sp: {} };
+    if (!opt.dry) { S.fase = 'conferindo exclusoes feitas pela tela'; run.sweep = await RC.sweep(); }
     if (opt.ml !== false) {
       if (!opt.nosync) { S.fase = 'ML: sincronizando visitas (ate ~30 min)'; await RC.syncML(); await sleep(10000); }
       S.fase = 'ML: lendo'; const rows = await RC.readML(); S.n.mlRows = rows.length;
@@ -342,15 +361,12 @@
       S.fase = 'Shopee: lendo'; let rows = await RC.readSP(); S.n.spRows = rows.length;
       if (rows.length < 5000) throw new Error('Shopee com so ' + rows.length + ' anuncios lidos: parar e avisar');
       const P = RC.candSP(rows, ex); const toSync = [];
-      for (const [k, id] of RC.SP) { run.sp[k] = { antes: (P[id] || []).length, cand: 0, feitos: 0, espera: 0, erros: 0 }; toSync.push(...(P[id] || []).slice(0, RC.CAP_SP * 2)); }
+      for (const [k, id] of RC.SP) { run.sp[k] = { antes: (P[id] || []).length, cand: 0, prontos: 0, erros: 0 }; toSync.push(...(P[id] || []).slice(0, RC.CAP_SP * 2)); }
       S.fase = 'Shopee: sincronizando ' + toSync.length + ' anuncios'; await RC.syncSP(toSync); await sleep(8000);
       rows = await RC.readSP(); const P2 = RC.candSP(rows, ex); const synced = new Set(toSync.map(x => String(x.itemId)));
       for (const [k, id] of RC.SP) run.sp[k].cand = (P2[id] || []).filter(x => synced.has(String(x.itemId))).length;
       if (!opt.dry) {
-        for (const [k, id] of RC.SP) { const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, RC.CAP_SP); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.newItem) run.sp[k].feitos++; if (I.wait) run.sp[k].espera++; if (I.err) run.sp[k].erros++; } }
-        const today = Object.values(RC.st.items).filter(I => I.pl === 'SP' && I.day === day() && I.newItem);
-        S.fase = 'Shopee: promocao'; await RC.promoSP(today);
-        S.fase = 'Shopee: mapeamento'; await RC.mapAll('shopee', today);
+        for (const [k, id] of RC.SP) { const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, RC.CAP_SP); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.wait && !I.err) run.sp[k].prontos++; if (I.err) run.sp[k].erros++; } }
       }
     }
     run.pend = RC.pend().length; RC.st.runs.push(run); if (RC.st.runs.length > 90) RC.st.runs.shift(); await RC.save(); S.fase = 'fim';
@@ -359,15 +375,16 @@
   RC.txt = () => {
     const r = RC.cur || {}; const out = ['Recriacao diaria ' + (r.day || day()) + (r.dry ? ' (so leitura)' : '')];
     for (const [k, , n] of RC.ML) if (r.ml && r.ml[k]) out.push('ML ' + n + ': ' + r.ml[k].cand + ' candidatos, ' + r.ml[k].feitos + ' recriados, ' + r.ml[k].erros + ' erros');
-    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push('Shopee ' + n + ': ' + r.sp[k].antes + ' na fila, ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].feitos + ' recriados, ' + r.sp[k].espera + ' esperando, ' + r.sp[k].erros + ' erros');
+    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push('Shopee ' + n + ': ' + r.sp[k].antes + ' na fila (mais de 60 dias, 0/0), ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].prontos + ' copias prontas, ' + r.sp[k].erros + ' erros');
     const today = Object.values((RC.st && RC.st.items) || {}).filter(I => I.day === (r.day || day()));
     for (const I of today.filter(I => I.err)) out.push('ERRO ' + I.pl + ' ' + I.shop + ' ' + I.sku + ' ' + I.item + ': ' + I.step);
     const ml = today.filter(I => I.pl === 'ML' && I.newItem);
     if (ml.length) out.push('ML hoje: compat ' + ml.filter(I => !I.veh.length || I.vok).length + '/' + ml.length + ', desconto ' + ml.filter(I => /^ok/.test(I.dset || '')).length + ', mapa ' + ml.filter(I => I.mapOk).length + '/' + ml.length);
-    const sp = today.filter(I => I.pl === 'SP' && I.newItem);
-    if (sp.length) out.push('Shopee hoje: promocao ' + sp.filter(I => /^ok/.test(I.pset || '')).length + ', mapa ' + sp.filter(I => I.mapOk).length + '/' + sp.length);
+    const sp = Object.values((RC.st && RC.st.items) || {}).filter(I => I.pl === 'SP' && I.pubDay === (r.day || day()));
+    if (sp.length) out.push('Shopee publicados hoje (depois da exclusao): ' + sp.length + ', promocao ' + sp.filter(I => /^ok/.test(I.pset || '')).length + ', mapa ' + sp.filter(I => I.mapOk).length);
+    if (r.sweep && (r.sweep.ml || r.sweep.sp)) out.push('Excluidos pela tela desde ontem: ML ' + r.sweep.ml + ', Shopee ' + r.sweep.sp + ' (novos da Shopee publicados)');
     if (r.pilot) out.push('Piloto: recriados ' + r.pilot.recriados.visitas + ' visitas (' + r.pilot.recriados.comVisita + ' com visita, ' + r.pilot.recriados.vendas + ' vendas) x controles ' + r.pilot.controles.visitas + ' visitas (' + r.pilot.controles.comVisita + ' com visita, ' + r.pilot.controles.vendas + ' vendas)');
-    out.push('Velhos pausados esperando o OK do dono para excluir: ' + RC.pend().length);
+    const pe = RC.pend(); out.push('Esperando o OK do dono para excluir o velho: ' + pe.length + ' (ML ' + pe.filter(I => I.pl === 'ML').length + ' com o novo no ar e o velho pausado; Shopee ' + pe.filter(I => I.pl === 'SP').length + ' com o velho ativo e a copia pronta)');
     return out.join('\n');
   };
   RC.loaded = 'recria_lib ' + RC.VER;
