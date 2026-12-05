@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 05/12/2026)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 05/12/2026, noite)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -28,7 +28,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 ## 2. Réplica e cópia
 
 - "REPLICAR" = o anúncio inteiro, para TODAS as lojas, no padrão do dono. "Usar o título" = gerar variações a partir dele.
-- Toda réplica inclui GERSON (com a ressalva do 302), BELLIPARTS (depois que as cópias da SS LIGHT estiverem ativas: `__B.plan` filtrado + `__B.run` + `__B.map`) e MULTIPARTS. Magalu: só 1 por SKU. ISA TIK TOK: só se houver vaga.
+- Toda réplica inclui GERSON (com a ressalva do 302), BELLIPARTS (depois que as cópias da SS LIGHT estiverem ativas: `__B.plan` filtrado + `__B.run` + `__B.map`) e MULTIPARTS. Magalu: só 1 por SKU — **e por enquanto nada novo na Magalu** (05/12: "Magalu esquece por enquanto"). ISA TIK TOK: só se houver vaga.
 - Quantidade: **10 por SKU/tipo por loja** (ML, Shopee, TikTok), salvo ordem diferente (ex.: 04/12, cópia da MULTIPARTS: "1 por SKU por loja").
 - Cópia nova: **estoque 10**, **garantia 90 dias**, pacote **0,85 kg, 25 x 35 x 25 cm**, Link do Fornecedor apagado.
 - ML: toda vez que criar anúncio, **gravar a compatibilidade na hora** (por ano) e conferir ao vivo; Shopee não usa compatibilidade.
@@ -65,7 +65,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 - **Desconto máximo 8%** em qualquer produto. Exceções do dono: 18% quando há muito estoque (Kicks SSS321NS, Vectra); FUN249-250 aceitou mais de 8%; FUN977-978 (T-Cross) até 35% ou até chegar a R$ 380; GERSON com 12% em parte das promoções de dezembro.
 - **"Publique 8% mais caro e dê 8% de desconto sempre"** (04/12, dito ao pedir a réplica do SSS414FD-MHB4 — CONFIRMAR com o dono se vale para toda réplica).
 - **Mercado Livre**: preço final nunca entre **79,00 e 85,78** (acima de 78,98 o dono paga frete de 15 a 20 reais). Se o desconto cair nessa faixa, fica sem desconto.
-- **Lojas secundárias (MULTIPARTS, GERSON, Magalu)** com preço cheio acima do da SSS Shopee: o preço cheio fica e o preço promocional vai para o final da SSS Shopee (05/12). Acima de 25% da referência: conferir SKU/tipo antes (quase sempre é SKU errado — "139,99 é kit"). BELLIPARTS: sem desconto, só relatório.
+- **Lojas secundárias (MULTIPARTS, GERSON, Magalu)** com preço cheio acima do da SSS Shopee: o preço cheio fica e o preço promocional vai para o final da SSS Shopee (05/12). Acima de 25% da referência: conferir título x SKU antes e, se bater, aplicar o mesmo desconto (05/12 noite: "vc aplica o que fez hoje, mexe no desconto ao invés de alterar o preço"); se o título indica outro produto (outro carro/kit), fica fora e vai para o dono. BELLIPARTS: sem desconto, só relatório.
 - **Shopee**: desconto de promoção no máximo **50%** (acima disso: `product_activity_discount`). Anúncio em promoção NÃO aceita mudança de preço cheio (tirar das promoções antes). No rascunho, baixar o preço mais de ~50% trava o lote inteiro (`product_price`).
 - Em espera (não mexer no preço): SSS408FD (HOLD) e SSS408FD-MHB4 (178,36 x 138,88).
 
@@ -121,7 +121,7 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 ## 9. Armazém (Produtos do Armazém)
 
 - Produto novo: **estoque 10**; código de barras **6825 + 7 dígitos + verificador** (anotar em G3_GTIN_GERADOS); apelido = nome da nota fiscal; categoria FAROL DE MILHA, NCM 85122011, CEST 0105500, grupo de imposto 78065, UN, origem 0, 850 g, 25 x 35 x 25. Custo e fornecedor: o dono completa (fabricado costuma ser AUTOPLUS).
-- Mapeamento: SKU igual; sufixos -L/-M/-X caem no produto base; SSS414FD → SSS405FD; SSS011VW*, SSS981RN, SSS505TA e SSS905RN-V têm produto próprio (05/12).
+- Mapeamento: SKU igual; sufixos -L/-M/-X caem no produto base; SSS414FD → SSS405FD; SSS408FD → produto SSS441FD (Ecosport); combos SSS905RN-DLT622* → DLT622 e SSS529TA-DLT619 → DLT619; XH4 (par de lâmpada Xenon H4) tem produto próprio; SSS011VW*, SSS981RN, SSS505TA e SSS905RN-V têm produto próprio (05/12). Só os ATIVOS são vinculados (pausado não vende); unitário e SKU sem produto ficam fora (05/12 noite: 580 linhas vinculadas, README 184).
 - Importados x fabricados e insumos: skill `fechamento-vendas-upseller`.
 
 ---
@@ -131,7 +131,7 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 | Rotina | Quando | O que faz |
 |---|---|---|
 | Robô de preços | todo dia 20:57 | 6 lojas (SS LIGHT, Isadora, SSS Shopee, JhonJhon, 2 TikTok): Led/Xenon, alvos, promoções acima de 8%; e-mail com Excel. Desde 05/12 também as lojas secundárias (`robo/px4_lib.js`): MULTIPARTS/GERSON/Magalu até 25% acima da referência ganham o preço promocional certo (preço cheio fica); acima de 25% e BELLIPARTS só no relatório |
-| Recriação de anúncios | todo dia 16:54 | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto) |
+| Recriação de anúncios | todo dia **17:54 NESTA conversa** (lembrete em cadeia; o dono também pode mandar "recriação" a qualquer hora) | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto). Pedido do dono 05/12: "recrie tudo pra vc fazer via prompt aqui mesmo". Precisa do PC com o Chrome aberto; o dono comanda e aprova pelo celular. A tarefa separada das 16:54 continua ligada até o dono autorizar desligar (a rodada daqui pula se ela já rodou no dia) |
 | Monitor de promoções | todo dia 09:13 | só leitura: avisa o que vence em até 3 dias |
 | Fechamento semanal | segunda 07:55 | Excel + PDF por e-mail |
 | Comparação do piloto de recriação | 11/12 | resultado dos 20 recriados x 20 controles |
@@ -155,4 +155,6 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 1. GERSON: copiar os 9 SKUs que faltam (risco do 302)?
 2. "8% mais caro + 8% de desconto": vale para toda réplica? (as cópias de 04/12 saíram no preço da regra com 8%)
 3. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
-4. Preços com mais de 25% acima da referência na MULTIPARTS/GERSON (lista na seção 182 do README).
+4. 13 anúncios da MULTIPARTS/GERSON com cara de SKU errado (sem desconto, README 184): 7 S10/Spin com SKU SSS716CV, 2 L200 Triton com SSS905RN (L200 = SSS603MS/SSS604MS), 1 Montana 2013 com SSS712CV, 1 Gol G4 botão modelo original com SSS013VW (seria SSS011VW), 2 kits Ducato (SSS240FT-MH1, SSS126FT-MH1).
+5. Desligar a tarefa agendada antiga "Recriação diária de anúncios sem visita" (16:54, sessão separada)? A recriação agora roda nesta conversa.
+6. Armazém: 26 anúncios ativos sem produto (FUN100-101-V lente de vidro, SSS413FD-V, SSS621DLT, FUN97CV, FUN152-153, SSS1274KIA, SSS055VW, FUN100-101-MDM427-428, FUN240 sem par/kit, 2 SKUs numéricos) — cadastrar ou corrigir o SKU.
