@@ -60,7 +60,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 ## 4. Preços e descontos
 
 - **Linha de lâmpada**: Led (-M) = base + R$ 20; Xenon (-X) = base + R$ 40; halógena (-L) = preço da base. Exceção: **FUN100-101-MH8 = 88,88** (alvo próprio).
-- **Alvos do dono**: FUN100-101 = **78,88**; SSS905RN = **139,99** (-MH8 159,99 / -XH8 179,99). Kit tem o mesmo preço em todas as lojas (ML é a referência). Exceção intencional: SSS1306HY na Isadora 699,88.
+- **Alvos do dono**: FUN100-101 = **78,88**; SSS905RN = **139,99** (-MH8 159,99 / -XH8 179,99); Strada SSS130FT = **178,88** (-MH8 198,88 / -XH8 218,88) — 05/12. Kit tem o mesmo preço em todas as lojas (ML é a referência). Exceção intencional: SSS1306HY na Isadora 699,88.
 - **Não mexer no preço cheio** para não perder pontuação no algoritmo: preço menor se faz pela PROMOÇÃO (11/11 e 05/12: "nesses muito caro dê o preço do desconto ao invés de mexer no preço"). Preço cheio só muda com ordem do dono.
 - **Desconto máximo 8%** em qualquer produto. Exceções do dono: 18% quando há muito estoque (Kicks SSS321NS, Vectra); FUN249-250 aceitou mais de 8%; FUN977-978 (T-Cross) até 35% ou até chegar a R$ 380; GERSON com 12% em parte das promoções de dezembro.
 - **"Publique 8% mais caro e dê 8% de desconto sempre"** (04/12, dito ao pedir a réplica do SSS414FD-MHB4 — CONFIRMAR com o dono se vale para toda réplica).
@@ -154,6 +154,5 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 
 1. GERSON: copiar os 9 SKUs que faltam (risco do 302)?
 2. "8% mais caro + 8% de desconto": vale para toda réplica? (as cópias de 04/12 saíram no preço da regra com 8%)
-3. Strada SSS130FT: o kit sem Led está a 248,99 (MULTIPARTS/GERSON e cópias de 04/12) e o -MH8 a 198,88 nas lojas principais — qual é o certo?
-4. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
-5. Preços com mais de 25% acima da referência na MULTIPARTS/GERSON (lista na seção 182 do README).
+3. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
+4. Preços com mais de 25% acima da referência na MULTIPARTS/GERSON (lista na seção 182 do README).
