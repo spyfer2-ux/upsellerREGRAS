@@ -1,0 +1,159 @@
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 05/12/2026)
+
+Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
+
+Prioridade: ordem nova do dono no chat > esta página > README > skills.
+
+---
+
+## 1. Lojas
+
+| Plataforma | Loja | shopId | Observação |
+|---|---|---|---|
+| Mercado Livre | SS LIGHT | 1079313 | Loja oficial 407504 ("Jz Comercio De Acessorios Auto"). Referência de preço do kit |
+| Mercado Livre | Isadora ML | 1104549 | O dono também chama de "Isabela" |
+| Mercado Livre | BELLIPARTS | 1204662 | Cópia 1:1 da SS LIGHT; **sem desconto até a loja ter 10 vendas** (o ML recusa) |
+| Shopee | SSS Shopee | 1108318 | **Referência de preço da Shopee** |
+| Shopee | JhonJhon Parts | 1099666 | |
+| Shopee | GERSON | 1188127 | Risco do código 302 ("anúncio duplicado"): copiar SÓ a partir de anúncio da própria GERSON; de outra loja, avisar o dono antes (README 76.8) |
+| Shopee | MULTIPARTS | 1223200 | **Preço = o da SSS Shopee** (alto: baixa pela promoção; baixo: sobe) — README 158 |
+| TikTok Shop | SSS LIGHT TIKTOK | 1111840 | Limite 2.000 anúncios |
+| TikTok Shop | ISA TIK TOK | 1149302 | Limite 1.000 — **cheia** (943 ativos + 108 inativos + 25 para corrigir em 04/12) |
+| Magalu | SSS LIGHT MAGALU | 1134187 | **1 anúncio por SKU** (a Magalu não aceita SKU repetido) |
+
+Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
+
+---
+
+## 2. Réplica e cópia
+
+- "REPLICAR" = o anúncio inteiro, para TODAS as lojas, no padrão do dono. "Usar o título" = gerar variações a partir dele.
+- Toda réplica inclui GERSON (com a ressalva do 302), BELLIPARTS (depois que as cópias da SS LIGHT estiverem ativas: `__B.plan` filtrado + `__B.run` + `__B.map`) e MULTIPARTS. Magalu: só 1 por SKU. ISA TIK TOK: só se houver vaga.
+- Quantidade: **10 por SKU/tipo por loja** (ML, Shopee, TikTok), salvo ordem diferente (ex.: 04/12, cópia da MULTIPARTS: "1 por SKU por loja").
+- Cópia nova: **estoque 10**, **garantia 90 dias**, pacote **0,85 kg, 25 x 35 x 25 cm**, Link do Fornecedor apagado.
+- ML: toda vez que criar anúncio, **gravar a compatibilidade na hora** (por ano) e conferir ao vivo; Shopee não usa compatibilidade.
+- Versões Led/Xenon: a capa é feita pelo dono; o Claude só replica a partir de um anúncio Led/Xenon que já exista (não cria versão nova por conta própria).
+- **Nunca** vender/copiar farol UNITÁRIO (um lado só): fica pausado e não é copiado.
+- **Na dúvida, deixar pausado / fora.**
+- Antes de criar: o dono vê a lista de títulos (salvo quando ele já mandou fazer sem perguntar).
+
+---
+
+## 3. Títulos
+
+| Plataforma | Tamanho |
+|---|---|
+| Mercado Livre | **até 120** (desde 19/11; os de até 70 continuam valendo). 1ª letra de cada palavra maiúscula, como o ML padroniza |
+| Shopee e TikTok | **91 a 120** |
+| Magalu | até 100 |
+
+- **KIT é KIT e PAR é PAR** (11/11): kit começa com "Kit" (só na 1ª palavra); par usa "Par". Nunca trocar um pelo outro.
+- Um carro por título; preservar os anos do anúncio do dono; títulos com nome de carro.
+- Led só em SKU -M; Xenon só em -X; halógena (-L ou sem sufixo) sem Led/Xenon. Produto construído em LED (DRL, DLT622...) leva "Full LED", mesmo sem -M.
+- Botão original se escreve **"Botão Modelo Original"** (nunca "Botão Original" sozinho). "Original" para o produto em si continua proibido.
+- **Proibido**: Farolete, Cibie, H11 (o encaixe é H8), 55W, nome de loja/marketplace, fita/3M, frete/grátis/promo.
+- **Nunca repetir título na mesma loja.** Shopee: 3 ou mais palavras de diferença contra TODOS os títulos da loja (inclusive pausados e rascunhos).
+- Shopee recusou por causa do título (duplicado ou descartado): **trocar o título sem perguntar** (02/12).
+
+---
+
+## 4. Preços e descontos
+
+- **Linha de lâmpada**: Led (-M) = base + R$ 20; Xenon (-X) = base + R$ 40; halógena (-L) = preço da base. Exceção: **FUN100-101-MH8 = 88,88** (alvo próprio).
+- **Alvos do dono**: FUN100-101 = **78,88**; SSS905RN = **139,99** (-MH8 159,99 / -XH8 179,99). Kit tem o mesmo preço em todas as lojas (ML é a referência). Exceção intencional: SSS1306HY na Isadora 699,88.
+- **Não mexer no preço cheio** para não perder pontuação no algoritmo: preço menor se faz pela PROMOÇÃO (11/11 e 05/12: "nesses muito caro dê o preço do desconto ao invés de mexer no preço"). Preço cheio só muda com ordem do dono.
+- **Desconto máximo 8%** em qualquer produto. Exceções do dono: 18% quando há muito estoque (Kicks SSS321NS, Vectra); FUN249-250 aceitou mais de 8%; FUN977-978 (T-Cross) até 35% ou até chegar a R$ 380; GERSON com 12% em parte das promoções de dezembro.
+- **"Publique 8% mais caro e dê 8% de desconto sempre"** (04/12, dito ao pedir a réplica do SSS414FD-MHB4 — CONFIRMAR com o dono se vale para toda réplica).
+- **Mercado Livre**: preço final nunca entre **79,00 e 85,78** (acima de 78,98 o dono paga frete de 15 a 20 reais). Se o desconto cair nessa faixa, fica sem desconto.
+- **Lojas secundárias (MULTIPARTS, GERSON, Magalu)** com preço cheio acima do da SSS Shopee: o preço cheio fica e o preço promocional vai para o final da SSS Shopee (05/12). Acima de 25% da referência: conferir SKU/tipo antes (quase sempre é SKU errado — "139,99 é kit"). BELLIPARTS: sem desconto, só relatório.
+- **Shopee**: desconto de promoção no máximo **50%** (acima disso: `product_activity_discount`). Anúncio em promoção NÃO aceita mudança de preço cheio (tirar das promoções antes). No rascunho, baixar o preço mais de ~50% trava o lote inteiro (`product_price`).
+- Em espera (não mexer no preço): SSS408FD (HOLD) e SSS408FD-MHB4 (178,36 x 138,88).
+
+---
+
+## 5. Descrições
+
+- Padrão = modelo do kit HB20 SSS033HY (gerador `__MPD.desc`): reforço dos **35W**, aviso das lâmpadas **Super Brancas**, **garantia do vendedor 3 meses (90 dias)**, lâmpadas e pingos LED T10 são **brinde sem garantia**.
+- **Kit de Parafusos e Porcas Rápidas** em todos os kits SSS, menos: FUN (pares), SSS240FT-4 / FUN240-4 (kit de 4 faróis), DRL/DLT, SSS1305HY. Vai no SSS1306HY.
+- Proibido: fita (3M, dupla face, adesiva), nome de loja, "a loja instala", H11 (só H8), 55W/55 Watts.
+- Kit de 4 faróis (FUN240-4) não leva chicote, botão, relé, pingo LED.
+- Lente: FUN100-101 = policarbonato; FUN100-101-V = vidro; FUN975-976 vidro; FUN207-208 policarbonato; SSS517TA, SSS518TA, SSS014VW (e versões) policarbonato; FUN240-2/FUN240-4 e Fiat Palio 2003-2019, Punto, Brava, Marea = vidro ("a maioria da Fiat é vidro").
+- Compatibilidade: tudo que é **i-Motion** sai da linha VW (MDM343-344 não serve no Polo Sedan 1.6 i-Motion).
+
+---
+
+## 6. Fotos
+
+- **Nunca** foto com logo/nome de outra loja ou de outro marketplace, nem "Encaixe H11".
+- **Mercado Livre**: todo anúncio novo termina com **2HORAS-1000** + **ENVIO-MESMO-DIA-1000** (Banco de Mídias): `.../2026-11-18/20261118151043417001.jpeg` e `.../20261118151043420001.jpeg`.
+- **Shopee**: fotos do produto + arte **NOTA FISCAL** (penúltima) + **2HORAS** (última). Nunca a foto com as caixas do ML. `.webp` dá `Image_API_error`.
+- **TikTok e Magalu**: só fotos do produto.
+- SSS905RN* e FUN100-101*: foto "medidasuniversal" no fim.
+- Fotos quadradas 1000 x 1000.
+
+---
+
+## 7. SKU (identidade)
+
+- SSS... = **kit**; FUN n-n = **par**; sufixos -L/-M/-X + encaixe (H1, H3, H8, H27, HB4). **Nunca H11** (vira H8).
+- Kit com halógena de brinde não leva -L (fica a base). Anúncio com os dois lados usa o SKU do par (FUN253-254).
+- **O armazém está certo**: se o SKU do anúncio não bate com o do armazém, corrigir o anúncio. O SKU é sempre o padrão SSS/FUN (GR → FUN; GRX → SSS).
+- Pares e kits:
+  - FUN100-101 = par "universal" (vai no SSS905RN, SSS623MS, SSS907RN e no kit Corolla com DLT; o SSS901RN não usa). FUN100-101-V = lente de vidro. SSS905RN-V = kit universal de vidro (produto próprio).
+  - FUN240-2 = farol "Palio" (FUN240-2, FUN240-4 e os SKUs que terminam em FT, menos SSS130FT e SSS137FT). Uno Vivace = Palio. FUN240-4 = kit de 4 faróis (Strada/Palio Adventure).
+  - Gol G4: par FUN205-206; kit **SSS013VW = botão tic tac**; **SSS011VW = botão modelo original**.
+  - SSS414FD = botão modelo original e SSS405FD = botão tic tac (mesmo produto no armazém: SSS414FD baixa do SSS405FD).
+  - SSS517TA = botão original; SSS518TA = botão tic tac (produtos diferentes).
+  - SSS723CV = SSS712CV (Agile); SSS712CV (Vectra) é H3; SSS101FT é H1; Saveiro G6 = HB4 (SSS004VW), só a Saveiro 2022 é H8; FUN240 é H1.
+  - Creta: com chicote, relé e botão = SSS1306HY; sem = SSS1305HY. Celta 2007-2011: botão meio oval = SSS710CV; retangular = SSS707CV.
+  - L200 2011-2013 = SSS603MS; Ecosport (ex-SSS441FD) = SSS408FD (HB4); Kia Cerato 2009-2012 = SSS1205KA; T-Cross par = FUN977-978; FUN249-250 = par sem lâmpada (FUN249-250-LH8 = com lâmpada).
+  - DLT619 = DRL com seta; DLT622 = DRL Full LED; combo SSS905RN-DLT622 debita o DLT622. Botões: BFM + 3 dígitos (NCM 8536.50.90).
+  - Gol G3: o kit vem com moldura. LED é sempre branco; lâmpada amarela = halógena 4300K.
+
+---
+
+## 8. Pausados por ordem do dono (não reativar, não replicar, não criar)
+
+SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4.
+
+---
+
+## 9. Armazém (Produtos do Armazém)
+
+- Produto novo: **estoque 10**; código de barras **6825 + 7 dígitos + verificador** (anotar em G3_GTIN_GERADOS); apelido = nome da nota fiscal; categoria FAROL DE MILHA, NCM 85122011, CEST 0105500, grupo de imposto 78065, UN, origem 0, 850 g, 25 x 35 x 25. Custo e fornecedor: o dono completa (fabricado costuma ser AUTOPLUS).
+- Mapeamento: SKU igual; sufixos -L/-M/-X caem no produto base; SSS414FD → SSS405FD; SSS011VW*, SSS981RN, SSS505TA e SSS905RN-V têm produto próprio (05/12).
+- Importados x fabricados e insumos: skill `fechamento-vendas-upseller`.
+
+---
+
+## 10. Rotinas agendadas (não mudar sem o dono pedir)
+
+| Rotina | Quando | O que faz |
+|---|---|---|
+| Robô de preços | todo dia 20:57 | 6 lojas (SS LIGHT, Isadora, SSS Shopee, JhonJhon, 2 TikTok): Led/Xenon, alvos, promoções acima de 8%; e-mail com Excel. Desde 05/12 também as lojas secundárias (`robo/px4_lib.js`): MULTIPARTS/GERSON/Magalu até 25% acima da referência ganham o preço promocional certo (preço cheio fica); acima de 25% e BELLIPARTS só no relatório |
+| Recriação de anúncios | todo dia 16:54 | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto) |
+| Monitor de promoções | todo dia 09:13 | só leitura: avisa o que vence em até 3 dias |
+| Fechamento semanal | segunda 07:55 | Excel + PDF por e-mail |
+| Comparação do piloto de recriação | 11/12 | resultado dos 20 recriados x 20 controles |
+
+---
+
+## 11. Como o Claude trabalha (segurança)
+
+- Sempre numa **aba própria** do UpSeller (nunca a aba do dono). Sessão caiu (`2001` / `validated.failed` / /login): **parar e avisar** — nunca fazer login, captcha ou digitar código.
+- **Excluir só com o OK do dono para a lista exata.** Nunca republicar anúncio removido pela Shopee; nunca `anyway=true` na Shopee.
+- "Veja" / "reveja" = ler e relatar ANTES de agir. Downloads e mensagens a clientes só com permissão.
+- Conferir sempre lendo o servidor depois de sincronizar (`code 0` não prova nada). Magalu: esperar ~12 h e sincronizar de novo antes de recriar (o sync marca "deleted" enquanto ela analisa).
+- IDs de 17 dígitos: usar `__G.post` / `G3.pj` (o `JSON.parse` arredonda).
+- GitHub: commit só pela página de upload, em aba própria; nunca dado de cliente no repo.
+- Libs no repo: `gerson/gerson_lib.js`, `G3_DAYLIB` (IndexedDB), `robo/recria_lib.js`, `robo/mpc_copia.js` (cópia entre lojas), `robo/pv_lib.js` (robô de preços), `gerson/mp_preco.js` (preço da MULTIPARTS).
+
+---
+
+## 12. Decisões em aberto (perguntar ao dono)
+
+1. GERSON: copiar os 9 SKUs que faltam (risco do 302)?
+2. "8% mais caro + 8% de desconto": vale para toda réplica? (as cópias de 04/12 saíram no preço da regra com 8%)
+3. Strada SSS130FT: o kit sem Led está a 248,99 (MULTIPARTS/GERSON e cópias de 04/12) e o -MH8 a 198,88 nas lojas principais — qual é o certo?
+4. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
+5. Preços com mais de 25% acima da referência na MULTIPARTS/GERSON (lista na seção 182 do README).
