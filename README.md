@@ -2,7 +2,7 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
-**05/12/2026 18h45 - SECAO 184: 580 ANUNCIOS ATIVOS VINCULADOS AO ARMAZEM (conferidos); 132 ANUNCIOS DA MULTIPARTS/GERSON ACIMA DE 25% COM O PRECO PROMOCIONAL DA REGRA (preco cheio intacto; 13 com cara de SKU errado ficaram fora); RECRIACAO AGORA RODA NA CONVERSA PRINCIPAL (lembrete diario 17h54, ou quando o dono mandar "recriacao"); a tarefa separada das 16h54 so sai com o OK do dono. Magalu: nada novo por enquanto.**
+**05/12/2026 18h45 - SECAO 184: 580 ANUNCIOS ATIVOS VINCULADOS AO ARMAZEM (conferidos); 132 ANUNCIOS DA MULTIPARTS/GERSON ACIMA DE 25% COM O PRECO PROMOCIONAL DA REGRA (preco cheio intacto; 13 com cara de SKU errado ficaram fora); RECRIACAO AGORA RODA NA CONVERSA PRINCIPAL (lembrete diario 17h54, ou quando o dono mandar "recriacao"); a tarefa separada das 16h54 foi DESLIGADA com o OK do dono. Magalu: nada novo por enquanto.**
 
 **REGRA NOVA (19/11/2026, dono): TITULO DO MERCADO LIVRE ATE 120 CARACTERES (secao 110). Substitui o teto de 50-60 citado em todo o arquivo e nas skills.**
 
@@ -7223,4 +7223,4 @@ DONO: "Primeiro faca o vinculo no armazem e depois Revisar os 192 anuncios que e
 ## 184.3 RECRIACAO NESTA CONVERSA
 - FX_RC_STATE so tem a rodada de teste de 04/12: a tarefa agendada separada (trig_01XjLknZqYzP8AJBzoNuqGYC, 16:54) disparou em 04 e 05/12 mas nao deixou rodada registrada.
 - Agora: lembrete diario NESTA conversa as 17:54 (send_later em cadeia; cada rodada agenda a do dia seguinte primeiro) - 1o em 06/12 (trig_011jJNKMuWyCGL3i6mCMmzCw). O dono tambem pode mandar "recriacao" a qualquer hora. Precisa do PC ligado com o Chrome aberto; o dono comanda e aprova pelo celular.
-- Desligar a tarefa separada foi BLOQUEADO pelo sistema sem o OK explicito do dono: ficou ligada; a rodada daqui pula o RC.go() se ja houver rodada do dia em FX_RC_STATE. Perguntado ao dono.
+- Desligar a tarefa separada foi bloqueado pelo sistema sem o OK explicito do dono; perguntado. DONO (05/12 18h45): "Pode desligar sim e inativar isso" -> trig_01XjLknZqYzP8AJBzoNuqGYC DESLIGADA (enabled false, nao excluida). A recriacao agora so roda nesta conversa (17:54 ou quando o dono mandar "recriacao").

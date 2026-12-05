@@ -131,7 +131,7 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 | Rotina | Quando | O que faz |
 |---|---|---|
 | Robô de preços | todo dia 20:57 | 6 lojas (SS LIGHT, Isadora, SSS Shopee, JhonJhon, 2 TikTok): Led/Xenon, alvos, promoções acima de 8%; e-mail com Excel. Desde 05/12 também as lojas secundárias (`robo/px4_lib.js`): MULTIPARTS/GERSON/Magalu até 25% acima da referência ganham o preço promocional certo (preço cheio fica); acima de 25% e BELLIPARTS só no relatório |
-| Recriação de anúncios | todo dia **17:54 NESTA conversa** (lembrete em cadeia; o dono também pode mandar "recriação" a qualquer hora) | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto). Pedido do dono 05/12: "recrie tudo pra vc fazer via prompt aqui mesmo". Precisa do PC com o Chrome aberto; o dono comanda e aprova pelo celular. A tarefa separada das 16:54 continua ligada até o dono autorizar desligar (a rodada daqui pula se ela já rodou no dia) |
+| Recriação de anúncios | todo dia **17:54 NESTA conversa** (lembrete em cadeia; o dono também pode mandar "recriação" a qualquer hora) | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto). Pedido do dono 05/12: "recrie tudo pra vc fazer via prompt aqui mesmo". Precisa do PC com o Chrome aberto; o dono comanda e aprova pelo celular. A tarefa separada das 16:54 foi **desligada** com o OK do dono (05/12: "Pode desligar sim e inativar isso") |
 | Monitor de promoções | todo dia 09:13 | só leitura: avisa o que vence em até 3 dias |
 | Fechamento semanal | segunda 07:55 | Excel + PDF por e-mail |
 | Comparação do piloto de recriação | 11/12 | resultado dos 20 recriados x 20 controles |
@@ -156,5 +156,4 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 2. "8% mais caro + 8% de desconto": vale para toda réplica? (as cópias de 04/12 saíram no preço da regra com 8%)
 3. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
 4. 13 anúncios da MULTIPARTS/GERSON com cara de SKU errado (sem desconto, README 184): 7 S10/Spin com SKU SSS716CV, 2 L200 Triton com SSS905RN (L200 = SSS603MS/SSS604MS), 1 Montana 2013 com SSS712CV, 1 Gol G4 botão modelo original com SSS013VW (seria SSS011VW), 2 kits Ducato (SSS240FT-MH1, SSS126FT-MH1).
-5. Desligar a tarefa agendada antiga "Recriação diária de anúncios sem visita" (16:54, sessão separada)? A recriação agora roda nesta conversa.
-6. Armazém: 26 anúncios ativos sem produto (FUN100-101-V lente de vidro, SSS413FD-V, SSS621DLT, FUN97CV, FUN152-153, SSS1274KIA, SSS055VW, FUN100-101-MDM427-428, FUN240 sem par/kit, 2 SKUs numéricos) — cadastrar ou corrigir o SKU.
+5. Armazém: 26 anúncios ativos sem produto (FUN100-101-V lente de vidro, SSS413FD-V, SSS621DLT, FUN97CV, FUN152-153, SSS1274KIA, SSS055VW, FUN100-101-MDM427-428, FUN240 sem par/kit, 2 SKUs numéricos) — cadastrar ou corrigir o SKU.
