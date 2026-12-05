@@ -3,7 +3,7 @@
 //   para o preco final da SSS Shopee. Preco cheio so muda com ordem do dono.
 // Referencia: ref = preco mais comum do SKU na SSS Shopee (ativos sem variacao; vale com 60% ou mais dos anuncios nesse preco);
 //   fin = preco promocional mais comum desses anuncios (sem promocao: ref x 0,92). Alvos do dono: FUN100-101 78,88 (-LH8 78,88, -MH8 88,88,
-//   -XH8 118,88) e SSS905RN 139,99 (-MH8 159,99, -XH8 179,99).
+//   -XH8 118,88), SSS905RN 139,99 (-MH8 159,99, -XH8 179,99) e Strada SSS130FT 178,88 (-MH8 198,88, -XH8 218,88; dono 05/12).
 // MULTIPARTS e GERSON (Shopee): ativo, sem variacao, preco cheio acima do ref ATE 25% e promocao acima do fin -> preco promocional = fin em todas as
 //   promocoes (em andamento ou futuras) em que ele esta (editStatus 'update', purchaseLimit 0); sem promocao -> entra na promocao da loja com vaga
 //   ('add'). A Shopee aceita no maximo 50% de desconto (product_activity_discount): o lote que falha e refeito item a item, com teto de 50%.
@@ -19,7 +19,7 @@
   const L = s => PX4.log.push(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 19) + ' ' + s);
   const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); return r; };
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
-  const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99 };
+  const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
   const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /-XHB4$/, /^SSS408FD/, /^FUN977-978/];
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
   const mode = arr => { const m = {}; arr.forEach(v => m[v] = (m[v] || 0) + 1); const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { v: Number(e[0]), n: e[1], share: e[1] / arr.length } : null; };
