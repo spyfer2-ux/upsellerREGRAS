@@ -7381,3 +7381,10 @@ DONO (08h): "Os 2 pares do Gol G4 estao com o SKU FUN104-105; no armazem o par d
 - IndexedDB FX_ENC_PEND_0612: itens[] (8 edicoes) e reativar {ids dos 9 SSS240FT}. FX_PAUSADOS_REVISAO.feitos[0] com a decisao do dono e o que foi executado.
 - 09h20 (trig_01EnpLt2L2hVFz2dpzJGFwED): 1 rodada de reconferencia (contar a familia, updateUnlist nos 9, reenviar as 5); so avisa o dono se mudar.
 - 10h17 (trig_016CbsA7txZ82STGBvNs8XM8): proximo SKU pausado da fila; todo dia tenta de novo reativar os que faltam.
+
+## 188.8 RECONFERENCIA DAS 09H20 (rodada unica, agendada) - NADA MUDOU
+- A pagina do UpSeller demorou ~4 min para abrir (um script externo de analytics levou 63 s e a 1a aba ficou em branco; fechar a aba e abrir outra resolveu).
+- Familia SSS303NS com platformUpdateTime de 06/12: SSS Shopee 24, MULTIPARTS 20, JhonJhon 27, GERSON 21 (igual as 08h); com H8 no SKU ou no titulo: 53 / 57 / 50 / 56.
+- updateUnlist flag true nos 9 SSS240FT (09h25): os 9 continuam UNLIST depois do sync (platformUpdateTime 26/11).
+- 5 edicoes reenviadas com a MUDANCA MINIMA (so SKU SSS240FT-4; so SKU FUN205-206; titulo do Fox so com "Encaixe H3" -> "Encaixe HB4"; par Gol G4 da GERSON com SKU + descricao H3; Montana so a descricao): task done, failList vazio, 0 de 5 registradas depois do sync.
+- Dono avisado em 1 linha. Proxima tentativa de reativar: rotina das 10h17 (passo 1b), 1 vez por dia.
