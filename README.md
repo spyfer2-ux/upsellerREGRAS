@@ -7402,3 +7402,4 @@ DONO (08h): "Os 2 pares do Gol G4 estao com o SKU FUN104-105; no armazem o par d
 - Enviado ao dono: folha com as 5 fotos + resumo + 1 pergunta (ainda vende esse kit e qual o SKU). Nada alterado. FX_PAUSADOS_REVISAO.feitos[1] com decisao null.
 - A tentativa diaria de reativar os 9 SSS240FT ja tinha sido feita as 09h25 (188.8): 0 de 9.
 - Proxima rodada agendada: 07/12 10h17 (trig_01GaCemRw1iPFa3YZpqXE4WT).
+- DECISAO DO DONO (06/12, ~10h50): "Nao tenho Kadett, deixa pausado" -> fica pausado, nada alterado; registrado em FX_PAUSADOS_REVISAO.feitos[1].decisao e no REGRAS secao 8. Proximo item da fila dos sem SKU: MULTIPARTS 23192843599 "Kit de Farol Milha Farolete Neblina Auxiliar Chevrolet Celta 99 2000 ... 2006" (35 vendas, 219,00).

@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 06/12/2026, 09h)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 06/12/2026, 11h)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -119,6 +119,8 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 ## 8. Pausados por ordem do dono (não reativar, não replicar, não criar)
 
 SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4.
+
+Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 1996-1999** (MULTIPARTS 19999197793, sem SKU) — "Não tenho Kadett, deixa pausado" (06/12): o dono não tem o produto; não reativar, não replicar.
 
 ---
 
