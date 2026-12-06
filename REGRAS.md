@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 05/12/2026, noite)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 06/12/2026, 00h)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -105,6 +105,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
   - SSS414FD = botão modelo original e SSS405FD = botão tic tac (mesmo produto no armazém: SSS414FD baixa do SSS405FD).
   - SSS517TA = botão original; SSS518TA = botão tic tac (produtos diferentes).
   - SSS723CV = SSS712CV (Agile); SSS712CV (Vectra) é H3; SSS101FT é H1; Saveiro G6 = HB4 (SSS004VW), só a Saveiro 2022 é H8; FUN240 é H1.
+  - **SSS303NS (Frontier/Xterra 2003-2006) é H3** (dono, 05/12): Led = SSS303NS-MH3, Xenon = SSS303NS-XH3; nunca H8 no SKU, título ou descrição. Encaixe errado em uma família inteira se corrige com `robo/enc_fix.js` (README 186).
   - Creta: com chicote, relé e botão = SSS1306HY; sem = SSS1305HY. Celta 2007-2011: botão meio oval = SSS710CV; retangular = SSS707CV.
   - L200 2011-2013 = SSS603MS; Ecosport (ex-SSS441FD) = SSS408FD (HB4); Kia Cerato 2009-2012 = SSS1205KA; T-Cross par = FUN977-978; FUN249-250 = par sem lâmpada (FUN249-250-LH8 = com lâmpada).
   - DLT619 = DRL com seta; DLT622 = DRL Full LED; combo SSS905RN-DLT622 debita o DLT622. Botões: BFM + 3 dígitos (NCM 8536.50.90).
@@ -131,9 +132,10 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 | Rotina | Quando | O que faz |
 |---|---|---|
 | Robô de preços | todo dia 20:57 | 6 lojas (SS LIGHT, Isadora, SSS Shopee, JhonJhon, 2 TikTok): Led/Xenon, alvos, promoções acima de 8%; e-mail com Excel. Desde 05/12 também as lojas secundárias (`robo/px4_lib.js`): MULTIPARTS/GERSON/Magalu até 25% acima da referência ganham o preço promocional certo (preço cheio fica); acima de 25% e BELLIPARTS só no relatório |
-| Recriação de anúncios | todo dia **17:54 NESTA conversa** (lembrete em cadeia; o dono também pode mandar "recriação" a qualquer hora) | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto). Pedido do dono 05/12: "recrie tudo pra vc fazer via prompt aqui mesmo". Precisa do PC com o Chrome aberto; o dono comanda e aprova pelo celular. A tarefa separada das 16:54 foi **desligada** com o OK do dono (05/12: "Pode desligar sim e inativar isso") |
+| Recriação de anúncios | todo dia **17:54 NESTA conversa** (lembrete em cadeia; o dono também pode mandar "recriação" a qualquer hora) | anúncio ativo com mais de 60 dias, 0 visita e 0 venda → cópia com o mesmo título; **excluir o velho só com o "sim" do dono** (TikTok e Magalu fora até o piloto). **Shopee inteira EM ESPERA desde 05/12** (`RC.HOLD`): GERSON e MULTIPARTS por ordem do dono ("precisamos olhar com cuidado"); SSS Shopee e JhonJhon porque a Shopee recusa publicar a cópia idêntica mesmo depois de excluir o velho. Só o ML segue. Pedido do dono 05/12: "recrie tudo pra vc fazer via prompt aqui mesmo". Precisa do PC com o Chrome aberto; o dono comanda e aprova pelo celular. A tarefa separada das 16:54 foi **desligada** com o OK do dono (05/12: "Pode desligar sim e inativar isso") |
 | Monitor de promoções | todo dia 09:13 | só leitura: avisa o que vence em até 3 dias |
 | Fechamento semanal | segunda 07:55 | Excel + PDF por e-mail |
+| Revisão dos pausados (MULTIPARTS e GERSON) | todo dia **10:17 NESTA conversa** (lembrete em cadeia) | 1 SKU pausado por dia, pela ordem de vendas no histórico: foto (fotos do campeão + capas de todos), SKU, tabela e descrição; **o dono decide** se despausa e o que corrigir (05/12: "vc me manda a foto o SKU pausado e descrição eu analiso"). Nunca despausar/editar/replicar sem a decisão dele. Fila em `FX_PAUSADOS_REVISAO` (README 185.3) |
 | Comparação do piloto de recriação | 11/12 | resultado dos 20 recriados x 20 controles |
 
 ---
@@ -146,7 +148,7 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 - Conferir sempre lendo o servidor depois de sincronizar (`code 0` não prova nada). Magalu: esperar ~12 h e sincronizar de novo antes de recriar (o sync marca "deleted" enquanto ela analisa).
 - IDs de 17 dígitos: usar `__G.post` / `G3.pj` (o `JSON.parse` arredonda).
 - GitHub: commit só pela página de upload, em aba própria; nunca dado de cliente no repo.
-- Libs no repo: `gerson/gerson_lib.js`, `G3_DAYLIB` (IndexedDB), `robo/recria_lib.js`, `robo/mpc_copia.js` (cópia entre lojas), `robo/pv_lib.js` (robô de preços), `gerson/mp_preco.js` (preço da MULTIPARTS).
+- Libs no repo: `gerson/gerson_lib.js`, `G3_DAYLIB` (IndexedDB), `robo/recria_lib.js`, `robo/mpc_copia.js` (cópia entre lojas), `robo/pv_lib.js` (robô de preços), `gerson/mp_preco.js` (preço da MULTIPARTS), `robo/px4_lib.js` (preço das lojas secundárias), `robo/enc_fix.js` (corrige o encaixe de uma família de SKU em todas as lojas).
 
 ---
 
@@ -156,4 +158,7 @@ SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 0
 2. "8% mais caro + 8% de desconto": vale para toda réplica? (as cópias de 04/12 saíram no preço da regra com 8%)
 3. ISA TIK TOK cheia: liberar espaço (excluir inativos) para os ~59 SKUs que faltam lá?
 4. 13 anúncios da MULTIPARTS/GERSON com cara de SKU errado (sem desconto, README 184): 7 S10/Spin com SKU SSS716CV, 2 L200 Triton com SSS905RN (L200 = SSS603MS/SSS604MS), 1 Montana 2013 com SSS712CV, 1 Gol G4 botão modelo original com SSS013VW (seria SSS011VW), 2 kits Ducato (SSS240FT-MH1, SSS126FT-MH1).
-5. Armazém: 26 anúncios ativos sem produto (FUN100-101-V lente de vidro, SSS413FD-V, SSS621DLT, FUN97CV, FUN152-153, SSS1274KIA, SSS055VW, FUN100-101-MDM427-428, FUN240 sem par/kit, 2 SKUs numéricos) — cadastrar ou corrigir o SKU.
+5. Recriação na Shopee (README 185.2): a Shopee recusa a cópia idêntica. Escolher: publicar as cópias com título NOVO, só excluir os sem visita (sem recriar) ou deixar como está; e o que fazer com os 79 rascunhos parados e com a cópia em Falhou da JhonJhon (SSS905RN-DLT622).
+6. Encaixes que a internet contradiz (README 186.2; o dono decide, o farol é dele): **Gol/Voyage G6 2013-2016** (SSS002VW, SSS069VW, FUN249-250 = 1.315 anúncios com H8; 2 de 3 tabelas dizem HB4, igual à Saveiro G6); L200 Triton 2005-2010 (SSS604MS com HB4; tabelas H11 de 2008 em diante); Agile 2012+ dentro do SSS712CV (H3; tabelas H27 de 2012 em diante). E 5 anúncios antigos com texto contraditório (Fox/Spacefox com HB4 na descrição, Montana com H27, FUN104-105 com título de Gol G4, título "2cibie Farolete").
+7. Pausados do dia 1 (SSS240FT, MULTIPARTS, 17 anúncios, 1.053 vendas): o kit vai com halógena H1 de brinde? (define capa, título e descrição antes de despausar)
+8. Armazém: 26 anúncios ativos sem produto (FUN100-101-V lente de vidro, SSS413FD-V, SSS621DLT, FUN97CV, FUN152-153, SSS1274KIA, SSS055VW, FUN100-101-MDM427-428, FUN240 sem par/kit, 2 SKUs numéricos) — cadastrar ou corrigir o SKU.
