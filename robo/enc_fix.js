@@ -12,6 +12,8 @@
 //   1) SKU do ML (batch-online-sku)  2) SKU do TikTok (batch-online-sku)  3) Shopee: titulo + descricao + SKU + Part Number (Editar em Massa)
 //   4) TikTok: titulo + descricao (product/add op 2)  5) ML: titulo + descricao (editor em iframe, F.mlSave2)  6) sync
 // Estado no IndexedDB: FX_ENC_<base> (retoma de onde parou; chamar EF.init de novo e EF.go()).
+// ATENCAO (06/12/2026): a aba criada pelo Claude e fechada pouco depois que o turno termina - o lote so anda enquanto o turno esta vivo
+//   (conferir a cada 1 a 10 min; um "sleep" no Bash segura o turno). Nunca rodar a Shopee junto com outra fase.
 (function () {
   const G = window.G3, GG = window.__G, F = G && G.FIX;
   if (!G || !GG || !F || !F.mlSave2 || !F.tkSaveApi || !F.tkBuild) throw new Error('EF: carregar gerson_lib (__G.boot), G3 (__dayBoot) e o G3_BOOT2 antes');
@@ -34,6 +36,19 @@
       if (t > 0 && n >= t) return pm; if ((seen && t === 0) || zero > 6) return pm;
     }
     return last;
+  };
+  // espera do Editar em Massa da Shopee com setTimeout: o __G.waitTask usa sleepF (fetch em laco, ~5 requisicoes por segundo) e isso
+  //   derruba a extensao do Chrome ("failed in the extension") no meio do lote - visto 2 vezes em 06/12
+  const waitTask = async (key, n) => {
+    let seen = false, last = null; const t0 = Date.now();
+    while (Date.now() - t0 < Math.max(60000, n * 9000)) {
+      await sleep(5000); let cp = null; try { cp = await G.get('/api/check-process?uuid=' + encodeURIComponent(key)); } catch (e) { continue; }
+      const pm = cp && cp.data && cp.data.processMsg;
+      if (pm && pm.totalNum > 0) { seen = true; last = pm; if (pm.num >= pm.totalNum) return { state: 'done', pm }; }
+      else if (seen) return { state: 'expired', pm: last };
+      else if (Date.now() - t0 > 30000) return { state: 'dropped' };
+    }
+    return { state: seen ? 'timeout' : 'dropped', pm: last };
   };
   const shopId = (pl, shop) => { if (/^\d+$/.test(String(shop))) return String(shop); const s = (G.SHOPS || []).find(a => a.k === shop && (!a.pl || a.pl === pl)) || (G.SHOPS || []).find(a => a.k === shop); return s ? String(s.id) : ''; };
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -92,7 +107,7 @@
   };
 
   // ---------- SHOPEE: titulo + descricao + SKU (Part Number vai junto) pelo Editar em Massa ----------
-  EF.runSP = async (chunk = 40) => {
+  EF.runSP = async (chunk = 20) => {
     const S = EF.st.sp; const want = EF.rows.filter(x => x.pl === 'SP' && !S.done[x.id]); const byShop = {}; for (const x of want) (byShop[x.shop] = byShop[x.shop] || []).push(x);
     for (const sh of Object.keys(byShop)) {
       const ids = byShop[sh].map(x => x.id);
@@ -107,7 +122,7 @@
         }
         if (!items.length) { await EF.save(); continue; }
         let sv = null, w = null;
-        for (let tr = 0; tr < 4; tr++) { sv = await GG.saveBatch(items); sess(sv); if (sv.code !== 0) break; w = await GG.waitTask(sv.data, items.length); if (w.state !== 'dropped') break; L('Shopee lote descartado, esperando 60 s'); await sleep(60000); }
+        for (let tr = 0; tr < 4; tr++) { sv = await GG.saveBatch(items); sess(sv); if (sv.code !== 0) break; w = await waitTask(sv.data, items.length); if (w.state !== 'dropped') break; L('Shopee lote descartado, esperando 60 s'); await sleep(60000); }
         if (!sv || sv.code !== 0 || !w || w.state === 'dropped') { L('Shopee save ' + JSON.stringify(sv).slice(0, 120) + ' ' + (w ? w.state : '')); for (const it of items) S.fail[it.id] = 'save ' + (w ? w.state : (sv && sv.code)); await EF.save(); continue; }
         const pm = w.pm || {}; const fl = ((pm.data || {}).failList || []).concat((pm.data || {}).duplicateList || []); const bad = {}; for (const f of fl) bad[String(f.id)] = JSON.stringify(f).slice(0, 150);
         for (const it of items) { if (bad[String(it.id)]) S.fail[it.id] = bad[String(it.id)]; else { S.done[it.id] = w.state; delete S.fail[it.id]; } }
@@ -142,9 +157,12 @@
         const e = await get('/api/mercado/user-product/edit?id=' + x.id + '&dataType=2'); const d = e.data;
         if (!d) r = { err: 'edit vazio' };
         else {
-          const fam = String(d.familyName || ''), desc = String(((d.itemList || [])[0] || {}).description || ''); const nt = EF.fix(fam), nd = EF.fix(desc);
+          // a descricao do ML fica em userProductList[i].itemList[0].description (NAO existe data.itemList - erro da 1a rodada de 06/12)
+          const ups = d.userProductList || []; const u = ups.find(z => String(z.idStr || z.id) === x.id) || ups[0] || {};
+          const fam = String(d.familyName || ''), desc = String(((u.itemList || [])[0] || {}).description || ''); const nt = EF.fix(fam), nd = EF.fix(desc);
           const ch = { title: nt !== fam ? nt : undefined, desc: nd !== desc ? nd : null };
-          if (!ch.title && ch.desc == null) r = { ok: true, same: 1 };
+          if (!desc) r = { err: 'descricao vazia no edit - nao mexi' };
+          else if (!ch.title && ch.desc == null) r = { ok: true, same: 1 };
           else {
             const tryIt = async c => { let rr = null; for (let t = 0; t < 2; t++) { try { rr = await F.mlSave2({ id: x.id }, c); } catch (er) { rr = { err: 'exc ' + er.message }; } if (rr.ok) break; const f = document.getElementById('g3ed'); if (f) f.remove(); await sleep(1500); } return rr; };
             r = await tryIt(ch);
