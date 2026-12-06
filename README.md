@@ -7289,3 +7289,9 @@ DONO: "Corrija o sss303ns para SSS303NS-XH3 para Xenon E MH3 para Led o encaixe 
 - Tabelas de codigo no IndexedDB com SSS303NS = H3: G3_AUDLIB, G3_GLIB e GERSON_LIB_SRC (copias antigas em *_bak_0612) + G3_LIB (CARS).
 - robo/enc_fix.js atualizado (descricao do ML no caminho certo, espera propria, lotes de 20 na Shopee).
 
+## 186.5 NOVA TENTATIVA PEDIDA PELO DONO (06/12, 03h45: "Pode tentar novamente , e pode inscrever anuncios sim nessas promocoes")
+- 03h50, 2 anuncios travados (SSS Shopee 58273406114 e JhonJhon 58273399035): reenvio pela API e pela TELA de edicao do UpSeller (/pt/products/shopee/edit/<id>, botao Atualizar -> POST /api/shopee/product/add code 0 + aviso "Informacao do anuncio atualizado foi submetido para a plataforma, por favor confira novamente") -> depois do sync a Shopee continua sem registrar (platformUpdateTime de 26 e 28/11). Lote inteiro NAO refeito agora (daria no mesmo).
+- A Shopee nao devolve o motivo para o UpSeller (o envio e assincrono). /api/shopee/product/get-activity {shopId} so lista as promocoes de desconto da propria loja (DEZ SSS 1/2 etc.); campanha oficial da Shopee (12.12) nao aparece no UpSeller. A Central do Vendedor (seller.shopee.com.br) abriu na tela de LOGIN: nao entrei (regra).
+- Sobre "inscrever nas promocoes": os 315 anuncios da familia ja estao nas promocoes de desconto de dezembro das lojas; campanha oficial so pela Central do Vendedor (dono).
+- Agendado: 06/12 09h20 nesta conversa - contar de novo, testar 3 travados e, se pegar, refazer so a Shopee (EF.go({tk:false, ml:false})) + os 3 consertos pequenos ignorados. Pedido ao dono: abrir 1 anuncio travado no app da Shopee e dizer o aviso que aparece ao editar.
+
