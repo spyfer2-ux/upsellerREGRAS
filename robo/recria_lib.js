@@ -6,6 +6,8 @@
 //   e o mapeamento (mapa do velho; sem mapa -> SKU igual, sufixo de Led/Xenon cai no produto base).
 // EXCLUIR O VELHO e definitivo: so com o OK do dono no chat para a lista exata (RC.pendTxt()); ai RC.del([itens]).
 // SHOPEE: o UpSeller nao publica nome repetido -> a copia fica PRONTA em rascunho e o velho segue ATIVO ate o OK; RC.del exclui e publica.
+// SHOPEE INTEIRA EM ESPERA desde 05/12/2026 (RC.HOLD): GERSON e MULTIPARTS por ordem do dono; SSS Shopee e JhonJhon porque a Shopee recusa
+//   publicar copia identica mesmo depois de excluir o velho. So o Mercado Livre segue na rotina.
 // Uso, aba PROPRIA do UpSeller (https://app.upseller.com/pt/home), depois de:
 //   (0,eval)(await (await fetch('https://raw.githubusercontent.com/spyfer2-ux/upsellerREGRAS/main/gerson/gerson_lib.js')).text()); await __G.boot();
 //   window.__get=k=>__G.idb.get(k); (0,eval)(await __get('G3_DAYLIB')); await __dayBoot();
@@ -19,7 +21,7 @@
   const G = window.G3, GG = window.__G;
   if (!G || !GG || !G.mlItem || !G.xItem) throw new Error('RC: carregar gerson_lib (__G.boot) e G3 (__dayBoot) antes');
   const RC = window.RC = window.RC || {};
-  RC.VER = '2026-12-04';
+  RC.VER = '2026-12-05';
   RC.DAYS = 60;            // mais de 60 dias de criacao
   RC.CAP_ML = 40;          // por loja por dia
   RC.CAP_SP = 20;          // por loja por dia (Shopee: no maximo 20 copias prontas esperando o OK por loja; sem OK, nao cria mais)
@@ -27,6 +29,13 @@
   RC.ML = [['SSL', '1079313', 'SS LIGHT'], ['ISA', '1104549', 'Isadora ML'], ['BEL', '1204662', 'BELLIPARTS']];
   RC.SP = [['SSP', '1108318', 'SSS Shopee'], ['JJ', '1099666', 'JhonJhon Parts'], ['GER', '1188127', 'GERSON'], ['MP', '1223200', 'MULTIPARTS']];
   RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /-XHB4$/];
+  // LOJAS EM ESPERA (README 185). Nessas lojas a rotina NAO sincroniza, NAO cria copia e NAO oferece exclusao; as copias ja criadas em
+  //   rascunho ficam paradas (RC.held()). Tirar uma loja daqui so com ordem do dono.
+  //   GER e MP (dono, 05/12/2026): as lojas ficaram muito tempo pausadas e tem anuncio com venda la -> "precisamos olhar com cuidado".
+  //   SSP e JJ (05/12/2026): a SHOPEE RECUSA publicar a copia identica mesmo depois de excluir o velho (product.error_busi: "esta loja ja
+  //   publicou um anuncio identico" - teste com 1 anuncio da JhonJhon: velho excluido, copia em Falhou). Recriar igual na Shopee NAO funciona.
+  RC.HOLD = { GER: 'dono 05/12: analisar antes (loja ficou muito tempo pausada, tem anuncio com venda)', MP: 'dono 05/12: analisar antes (loja ficou muito tempo pausada, tem anuncio com venda)', SSP: 'Shopee recusa copia identica (teste de 05/12)', JJ: 'Shopee recusa copia identica (teste de 05/12)' };
+  const held = I => I.pl === 'SP' && !!RC.HOLD[I.shop];
   if (!G.SHOPS.some(s => s.id === '1204662')) G.SHOPS.push({ k: 'BEL', pl: 'ML', id: '1204662', n: 'BELLIPARTS' });
   if (!G.SHOPS.some(s => s.id === '1223200')) G.SHOPS.push({ k: 'MP', pl: 'SP', id: '1223200', n: 'MULTIPARTS' });
   const AMP = String.fromCharCode(38);
@@ -277,7 +286,9 @@
 
   // ---------------- EXCLUSAO (SO COM OK DO DONO NO CHAT) ----------------
   // pendentes: ML = novo no ar e velho PAUSADO; Shopee = rascunho novo pronto e velho ainda ATIVO
-  RC.pend = () => Object.values((RC.st && RC.st.items) || {}).filter(I => !I.del && !I.err && ((I.pl === 'ML' && I.paused && I.newItem) || (I.pl === 'SP' && I.wait && I.newId)));
+  const pendAll = () => Object.values((RC.st && RC.st.items) || {}).filter(I => !I.del && !I.err && ((I.pl === 'ML' && I.paused && I.newItem) || (I.pl === 'SP' && I.wait && I.newId)));
+  RC.pend = () => pendAll().filter(I => !held(I));     // so o que o dono pode aprovar (lojas em espera ficam fora)
+  RC.held = () => pendAll().filter(held);              // copias em rascunho paradas nas lojas em espera
   RC.pendTxt = () => RC.pend().map(I => [I.pl === 'ML' ? 'ML' : 'Shopee', RC.ML.concat(RC.SP).find(a => a[1] === I.shopId)[2], I.sku, I.item, I.t, I.pl === 'ML' ? 'novo no ar ' + I.newItem + ' (velho pausado)' : 'velho ativo; novo pronto, publica logo depois da exclusao'].join(' | ')).join('\n');
   // velho da Shopee ja saiu? (erro de rede NAO conta como 'saiu')
   const spGone = async I => { for (let t = 0; t < 2; t++) { let e = null; try { e = await G.xEdit('SP', I.oldId); } catch (x) { await sleep(4000); continue; } const a = (e && e.raw) || {}; if (e && e.code === 0 && a.itemId) return a.state === 'deleted' || /delete/i.test(String(a.productStatus || '')); if (e && e.code !== 0) return true; } return false; };
@@ -361,12 +372,11 @@
       S.fase = 'Shopee: lendo'; let rows = await RC.readSP(); S.n.spRows = rows.length;
       if (rows.length < 5000) throw new Error('Shopee com so ' + rows.length + ' anuncios lidos: parar e avisar');
       const P = RC.candSP(rows, ex); const toSync = [];
-      for (const [k, id] of RC.SP) { run.sp[k] = { antes: (P[id] || []).length, cand: 0, prontos: 0, erros: 0 }; toSync.push(...(P[id] || []).slice(0, RC.CAP_SP * 2)); }
-      S.fase = 'Shopee: sincronizando ' + toSync.length + ' anuncios'; await RC.syncSP(toSync); await sleep(8000);
-      rows = await RC.readSP(); const P2 = RC.candSP(rows, ex); const synced = new Set(toSync.map(x => String(x.itemId)));
+      for (const [k, id] of RC.SP) { run.sp[k] = { antes: (P[id] || []).length, cand: 0, prontos: 0, erros: 0 }; if (RC.HOLD[k]) { run.sp[k].espera = RC.HOLD[k]; continue; } toSync.push(...(P[id] || []).slice(0, RC.CAP_SP * 2)); }
+      if (toSync.length) { S.fase = 'Shopee: sincronizando ' + toSync.length + ' anuncios'; await RC.syncSP(toSync); await sleep(8000); rows = await RC.readSP(); } const P2 = RC.candSP(rows, ex); const synced = new Set(toSync.map(x => String(x.itemId)));
       for (const [k, id] of RC.SP) run.sp[k].cand = (P2[id] || []).filter(x => synced.has(String(x.itemId))).length;
       if (!opt.dry) {
-        for (const [k, id] of RC.SP) { const room = Math.max(0, RC.CAP_SP - RC.pend().filter(I => I.pl === 'SP' && I.shopId === id).length); run.sp[k].vaga = room; const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, room); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.wait && !I.err) run.sp[k].prontos++; if (I.err) run.sp[k].erros++; } }
+        for (const [k, id] of RC.SP) { if (RC.HOLD[k]) continue; const room = Math.max(0, RC.CAP_SP - RC.pend().filter(I => I.pl === 'SP' && I.shopId === id).length); run.sp[k].vaga = room; const Lx = (P2[id] || []).filter(x => synced.has(String(x.itemId))).slice(0, room); let i = 0; for (const x of Lx) { S.fase = 'Shopee ' + k + ' ' + (++i) + '/' + Lx.length; const I = await RC.spOne(x); if (I.wait && !I.err) run.sp[k].prontos++; if (I.err) run.sp[k].erros++; } }
       }
     }
     run.pend = RC.pend().length; RC.st.runs.push(run); if (RC.st.runs.length > 90) RC.st.runs.shift(); await RC.save(); S.fase = 'fim';
@@ -375,7 +385,7 @@
   RC.txt = () => {
     const r = RC.cur || {}; const out = ['Recriacao diaria ' + (r.day || day()) + (r.dry ? ' (so leitura)' : '')];
     for (const [k, , n] of RC.ML) if (r.ml && r.ml[k]) out.push('ML ' + n + ': ' + r.ml[k].cand + ' candidatos, ' + r.ml[k].feitos + ' recriados, ' + r.ml[k].erros + ' erros');
-    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push('Shopee ' + n + ': ' + r.sp[k].antes + ' na fila (mais de 60 dias, 0/0), ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].prontos + ' copias prontas, ' + r.sp[k].erros + ' erros' + (r.sp[k].vaga === 0 ? ' (sem vaga: 20 esperando o OK)' : ''));
+    for (const [k, , n] of RC.SP) if (r.sp && r.sp[k]) out.push(r.sp[k].espera ? 'Shopee ' + n + ': EM ESPERA (' + r.sp[k].espera + ') - ' + r.sp[k].antes + ' na fila, nada sincronizado nem criado' : 'Shopee ' + n + ': ' + r.sp[k].antes + ' na fila (mais de 60 dias, 0/0), ' + r.sp[k].cand + ' confirmados hoje, ' + r.sp[k].prontos + ' copias prontas, ' + r.sp[k].erros + ' erros' + (r.sp[k].vaga === 0 ? ' (sem vaga: 20 esperando o OK)' : ''));
     const today = Object.values((RC.st && RC.st.items) || {}).filter(I => I.day === (r.day || day()));
     for (const I of today.filter(I => I.err)) out.push('ERRO ' + I.pl + ' ' + I.shop + ' ' + I.sku + ' ' + I.item + ': ' + I.step);
     const ml = today.filter(I => I.pl === 'ML' && I.newItem);
@@ -385,6 +395,7 @@
     if (r.sweep && (r.sweep.ml || r.sweep.sp)) out.push('Excluidos pela tela desde ontem: ML ' + r.sweep.ml + ', Shopee ' + r.sweep.sp + ' (novos da Shopee publicados)');
     if (r.pilot) out.push('Piloto: recriados ' + r.pilot.recriados.visitas + ' visitas (' + r.pilot.recriados.comVisita + ' com visita, ' + r.pilot.recriados.vendas + ' vendas) x controles ' + r.pilot.controles.visitas + ' visitas (' + r.pilot.controles.comVisita + ' com visita, ' + r.pilot.controles.vendas + ' vendas)');
     const pe = RC.pend(); out.push('Esperando o OK do dono para excluir o velho: ' + pe.length + ' (ML ' + pe.filter(I => I.pl === 'ML').length + ' com o novo no ar e o velho pausado; Shopee ' + pe.filter(I => I.pl === 'SP').length + ' com o velho ativo e a copia pronta)');
+    const he = RC.held(); if (he.length) out.push('Lojas em espera (Shopee): ' + he.length + ' copias em rascunho paradas; os velhos seguem ativos e NAO entram na lista de exclusao');
     return out.join('\n');
   };
   RC.loaded = 'recria_lib ' + RC.VER;
