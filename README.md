@@ -7388,3 +7388,9 @@ DONO (08h): "Os 2 pares do Gol G4 estao com o SKU FUN104-105; no armazem o par d
 - updateUnlist flag true nos 9 SSS240FT (09h25): os 9 continuam UNLIST depois do sync (platformUpdateTime 26/11).
 - 5 edicoes reenviadas com a MUDANCA MINIMA (so SKU SSS240FT-4; so SKU FUN205-206; titulo do Fox so com "Encaixe H3" -> "Encaixe HB4"; par Gol G4 da GERSON com SKU + descricao H3; Montana so a descricao): task done, failList vazio, 0 de 5 registradas depois do sync.
 - Dono avisado em 1 linha. Proxima tentativa de reativar: rotina das 10h17 (passo 1b), 1 vez por dia.
+
+## 188.9 CHECK-IN DO STRADA NA MAGALU (06/12 09h50, agendado em 05/12 - secao 182) - SO LEITURA
+- Sync da Magalu (POST form /api/magalu/product/sync {shopIds:'1134187'}, check-process 1/1 em ~1 min) + POST form /api/magalu/product/index {state:'online', sortName:3, sortValue:0, pageNum, pageSize:300} (284 anuncios).
+- FUN977-978: 988,88 / 642,77 - certo (teto de 35%).
+- STRADA NAO PEGOU (21 h depois do op 2 de 05/12): SSS130FT 248,99 / 229,08 (queria 178,88 / 164,57; ha 2 registros com esse SKU - id 27379420110666290 status 1 e 27379420110666240 status 2, parado desde 04/12); SSS130FT-XH8 288,99 / 265,88 (queria 218,88 / 201,37); SSS130FT-MH8 268,99 / 247,48 (queria 198,88 / 182,97).
+- NAO REENVIEI: depois de agendado este check-in o dono mandou "Magalu esquece por enquanto" (secao 184). Dono avisado em 1 linha; reenviar (GET /api/magalu/product/edit + POST JSON /api/magalu/product/add op 2 com price e salePrice) so quando ele liberar a Magalu.
