@@ -61,7 +61,7 @@ window.PV = (() => {
     'SSS702CV': 'HB4', 'SSS710CV': 'HB4', 'SSS405FD': 'HB4', 'SSS707CV': 'HB4',
     'SSS013VW': 'H3', 'SSS743CV': 'H3', 'SSS726CV': 'H3', 'SSS091VW': 'H3', 'SSS057VW': 'H3', 'SSS044VW': 'H3', 'SSS218HD': 'H3',
     'SSS126FT': 'H1', 'SSS101FT': 'H1', 'SSS716CV': 'H27',
-    'SSS002VW': 'H8', 'SSS905RN': 'H8', 'SSS905RN-DLT622': 'H8', 'SSS1306HY': 'H8', 'SSS313NS': 'H8', 'SSS303NS': 'H8', 'SSS1105CT': 'H8', 'SSS130FT': 'H8', 'FUN100-101': 'H8',
+    'SSS002VW': 'H8', 'SSS905RN': 'H8', 'SSS905RN-DLT622': 'H8', 'SSS1306HY': 'H8', 'SSS313NS': 'H8', 'SSS303NS': 'H3' /* Frontier/Xterra 2003-2006: H3 (dono, 05/12/2026; era H8) */, 'SSS1105CT': 'H8', 'SSS130FT': 'H8', 'FUN100-101': 'H8',
     // pesquisa 03/11/2026 (tabela de lampadas de farol de milha; H11 vira H8)
     'SSS240FT': 'H1', 'FUN240-2': 'H1', 'FUN240-4': 'H1',                 // Fiat Palio / Strada / Idea / Uno Vivace: H1 (FUN240-4 = H1 confirmado pelo dono em 15/11/2026)
     'FUN205-206': 'H3',                                                     // VW Fox / Gol G4 / Saveiro G4 / Parati G4: H3
