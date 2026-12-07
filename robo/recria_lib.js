@@ -7,7 +7,8 @@
 //   (product.error_busi "esta loja ja publicou um anuncio identico", 05 e 06/12), entao a copia sobe com TITULO NOVO no padrao do dono
 //   (91 a 120, 5+ palavras de diferenca de TODOS os titulos da loja e sem conter / estar contido em outro titulo):
 //   rascunho igual ao velho (RC.spOne) -> titulo novo (RC.spPlan; a mao: RC.spSetTitle) -> CONFERIR os titulos (RC.spTxt())
-//   -> RC.spPub() regrava o rascunho com o titulo novo e SEM video (a Shopee recusa o reenvio do video do velho), publica com o
+//   -> RC.spPub() regrava o rascunho com o titulo novo e SEM video (a Shopee recusa o reenvio do video do velho; dono, 07/12:
+//   "Pode recriar sem video mesmo"), publica com o
 //   velho ainda ATIVO, espera NORMAL, poe na promocao do velho e mapeia. 06/12: 39 de 39 copias no ar assim.
 // EXCLUIR O VELHO e definitivo. Dono (06/12): "Se nao tiver vendas, nem visitas pode excluir nesse processo" -> RC.del so exclui
 //   velho com 0 visita e 0 venda conferidos NA HORA (ML: indice depois do sync-visits do dia; Shopee: sync por anuncio) e com o
@@ -29,14 +30,14 @@
   const G = window.G3, GG = window.__G;
   if (!G || !GG || !G.mlItem || !G.xItem) throw new Error('RC: carregar gerson_lib (__G.boot) e G3 (__dayBoot) antes');
   const RC = window.RC = window.RC || {};
-  RC.VER = '2026-12-06';
+  RC.VER = '2026-12-07';
   RC.DAYS = 60;            // mais de 60 dias de criacao
   RC.CAP_ML = 40;          // por loja por dia
   RC.CAP_SP = 20;          // por loja por dia (Shopee: contando rascunhos sem publicar e velhos esperando a exclusao; sem o OK do dono, nao cria mais)
   RC.EXCL_ATE = '2026-12-11';  // os 20 controles do piloto ficam fora ate esta data (README 179)
   RC.ML = [['SSL', '1079313', 'SS LIGHT'], ['ISA', '1104549', 'Isadora ML'], ['BEL', '1204662', 'BELLIPARTS']];
   RC.SP = [['SSP', '1108318', 'SSS Shopee'], ['JJ', '1099666', 'JhonJhon Parts'], ['GER', '1188127', 'GERSON'], ['MP', '1223200', 'MULTIPARTS']];
-  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /-XHB4$/];
+  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /-XHB4$/];   // SSS014VW: dono, 07/12
   // LOJAS EM ESPERA (README 185). Nessas lojas a rotina NAO sincroniza, NAO cria copia, NAO publica e NAO oferece exclusao; as copias ja
   //   criadas em rascunho ficam paradas (RC.held()). Tirar uma loja daqui so com ordem do dono.
   //   GER e MP (dono, 05/12/2026): as lojas ficaram muito tempo pausadas e tem anuncio com venda la -> "precisamos olhar com cuidado".
@@ -64,7 +65,8 @@
   const get = async u => retry(() => G.get(u));
   const editML = async id => (await get('/api/mercado/user-product/edit?id=' + id + AMP + 'dataType=2')).data;
   const upOf = (d, id) => ((d && d.userProductList) || []).find(u => { const I = (u.itemList || [])[0] || {}; return String(I.idStr || I.id) === String(id); });
-  const W = s => { try { return (JSON.parse(s || '[]') || []).map(z => z.id + ':' + (z.value_name || z.valueName || '')).sort().join(';'); } catch (e) { return String(s); } };
+  // termos de venda (garantia) para comparar: termo SEM valor nao conta (a copia de anuncio "Sem garantia" vem com WARRANTY_TIME vazio - 06/12)
+  const W = s => { try { return (JSON.parse(s || '[]') || []).map(z => z.id + ':' + (z.value_name || z.valueName || '')).filter(z => !/:$/.test(z)).sort().join(';'); } catch (e) { return String(s); } };
   const base = s => String(s).replace(/-(L|M|X)(H1|H3|H4|H7|H8|H11|H16|H27|HB3|HB4)$/, '');
   // espera tarefa do UpSeller (check-process); 0/0 depois de andar = terminou
   const proc = async (key, maxMs) => {
@@ -133,6 +135,10 @@
         if (!I.paused) return fail('velho nao pausou');
         I.step = 'velho pausado'; await RC.save();
       }
+      if (!I.newItem) {   // retomada: o novo pode ja ter subido numa rodada que caiu antes de gravar
+        const u0 = upOf(await editML(I.newId), I.newId), B0 = u0 && u0.itemList[0];
+        if (B0 && B0.itemId && B0.productStatus === 'active') { I.newItem = B0.itemId; I.newUp = u0.userProductId; I.step = 'novo no ar'; await RC.save(); }
+      }
       if (!I.newItem) {
         const r = await post('/api/mercado/family-product/batch-publish', { ids: I.fm });
         if (r.code !== 0) { await reactML(I); return fail('publicar ' + JSON.stringify(r).slice(0, 100)); }
@@ -151,6 +157,19 @@
       }
       I.step = 'ok'; await RC.save(); L('ML ' + code + ' ' + I.sku + ' ' + it + ' -> ' + I.newItem); return I;
     } catch (e) { if (/SESSAO/.test(e.message)) throw e; return fail('exc ' + e.message); }
+  };
+  // nova tentativa de item do ML que parou com ERRO antes de publicar (o rascunho ja existe): so se o velho continua ativo com 0 / 0 / 0
+  RC.retryML = async its => {
+    await RC.load(); const by = {}; for (const x of await RC.readML()) by[String(x.itemId)] = x; const out = { ok: [], fora: [], erro: [] }; const done = [];
+    for (const it of its.map(String)) {
+      const I = RC.st.items[it], x = by[it];
+      if (!I || I.pl !== 'ML' || !I.err || I.newItem || I.del) { out.fora.push(it + ' nao esta parado com erro'); continue; }
+      if (!x || x.productStatus !== 'active' || x.visit === null || x.visit === undefined || num(x.visit) !== 0 || num(x.soldQuantity) !== 0 || num(x.questionCount) !== 0) { out.fora.push(it + ' velho nao esta mais ativo com 0 visita / 0 venda / 0 pergunta'); continue; }
+      I.err = 0; I.step = 'nova tentativa ' + day(); I.day = day(); await RC.save();
+      const R = await RC.mlOne(x); if (R.newItem) { out.ok.push(it + ' -> ' + R.newItem); done.push(R); } else out.erro.push(it + ' ' + R.step);
+    }
+    if (done.length) { await RC.compatLive(done); await RC.discML(done); await RC.mapAll('mercado', done); }
+    await RC.save(); return out;
   };
   // compatibilidade AO VIVO (1 por vez, regra 100.1)
   RC.compatLive = async list => {
@@ -511,10 +530,19 @@
     await RC.load(); opt = opt || {}; const out = { enviados: 0, noAr: 0, fora: [], erros: [] };
     let list = RC.spWait().filter(I => I.t2); if (opt.items) { const ks = opt.items.map(String); list = list.filter(I => ks.includes(I.item)); }
     if (!list.length) return out;
-    // publicado em rodada anterior e que demorou: so confere
+    // rascunho que JA virou anuncio (publicado em rodada que demorou ou caiu no meio): so confere e segue para promocao e mapa.
+    // NUNCA regravar nem publicar de novo um rascunho que ja esta online / publicando.
     const lateLive = [];
-    for (const I of list.filter(I => I.late)) { const b = await spEdit(I.newId); if (b.itemId && b.productStatus === 'NORMAL') { I.newItem = String(b.itemId); I.wait = 0; I.late = 0; I.pubDay = day(); I.step = 'novo no ar com titulo novo (velho ainda ativo)'; out.noAr++; lateLive.push(I); } else if (b.state === 'fail') { I.err = 1; I.late = 0; I.step = 'ERRO Shopee: ' + String(b.errMsg || '').slice(0, 140); out.erros.push(I.item); } }
-    list = list.filter(I => !I.newItem && !I.late);
+    for (const I of list) {
+      const b = await spEdit(I.newId);
+      if (b.itemId && b.productStatus === 'NORMAL') { I.newItem = String(b.itemId); I.wait = 0; I.late = 0; I.pubDay = day(); I.t0 = I.t0 || I.t; I.step = 'novo no ar com titulo novo (velho ainda ativo)'; out.noAr++; lateLive.push(I); }
+      else if (b.state === 'publishing' || (b.state === 'online' && !b.itemId)) { I.late = 1; I.step = 'publicando (rodar RC.spPub de novo mais tarde)'; }
+      else if (I.late && b.state === 'fail') { I.err = 1; I.late = 0; I.step = 'ERRO Shopee: ' + String(b.errMsg || '').slice(0, 140); out.erros.push(I.item); }
+      else if (I.late && !b.state) { I.step = 'rascunho nao lido (rodar RC.spPub de novo)'; }
+      else I.late = 0;
+    }
+    await RC.save();
+    list = list.filter(I => !I.newItem && !I.late && !I.err);
     S.fase = 'Shopee: conferindo os velhos (sync de ' + list.length + ')'; await RC.syncSP(list.map(I => ({ shopId: I.shopId, idStr: I.oldId }))); await sleep(3000);
     const go = [];
     for (const I of list) {
@@ -653,6 +681,17 @@
     return { recriados: sum(R), controles: sum(K) };
   };
 
+  // RETOMADA: item que ficou no meio do caminho porque a rodada caiu (aba fechada, Chrome fora do ar). ML: o velho pode ter ficado
+  // PAUSADO sem o novo no ar -> RC.mlOne continua do passo gravado (se nao publicar, reativa o velho). Shopee: rascunho sem conferencia.
+  RC.resume = async () => {
+    const out = { ml: 0, sp: 0, erro: 0 }; const Lx = Object.values(RC.st.items).filter(I => !I.err && !I.del && !I.newItem && !I.keep);
+    const mlL = Lx.filter(I => I.pl === 'ML');
+    for (const I of mlL) { try { const R = await RC.mlOne({ itemId: I.item, shopId: I.shopId }); if (R.newItem) out.ml++; else out.erro++; } catch (e) { if (/SESSAO/.test(e.message)) throw e; out.erro++; } }
+    const doneML = mlL.filter(I => I.newItem); if (doneML.length) { await RC.compatLive(doneML); await RC.discML(doneML); await RC.mapAll('mercado', doneML); }
+    for (const I of Lx.filter(I => I.pl === 'SP' && !held(I) && !I.wait)) { try { const R = await RC.spOne({ itemId: I.item, shopId: I.shopId }); if (R.wait && !R.err) out.sp++; else out.erro++; } catch (e) { if (/SESSAO/.test(e.message)) throw e; out.erro++; } }
+    await RC.save(); return out;
+  };
+
   // ---------------- ROTINA ----------------
   RC.go = opt => {
     if (S.st === 'run') return 'ja esta rodando';
@@ -664,6 +703,7 @@
     await RC.load(); const ex = await RC.excl();
     const run = RC.cur = { day: day(), at: new Date().toISOString(), dry: !!opt.dry, ml: {}, sp: {} };
     if (!opt.dry) { S.fase = 'conferindo exclusoes feitas pela tela'; run.sweep = await RC.sweep(); }
+    if (!opt.dry) { S.fase = 'retomando itens que ficaram no meio'; run.retomados = await RC.resume(); }
     if (opt.ml !== false) {
       if (!opt.nosync) { S.fase = 'ML: sincronizando visitas (ate ~30 min)'; await RC.syncML(); await sleep(10000); }
       S.fase = 'ML: lendo'; const rows = await RC.readML(); S.n.mlRows = rows.length;
@@ -713,6 +753,7 @@
     if (sp.length) out.push('Shopee publicados hoje com titulo novo: ' + sp.length + ' (promocao ' + sp.filter(I => /^ok/.test(I.pset || '')).length + ', mapa ' + sp.filter(I => I.mapOk).length + ', sem video ' + sp.filter(I => I.video).length + ')');
     const wt = RC.spWait(); if (wt.length) out.push('Shopee: ' + wt.length + ' rascunhos esperando (' + wt.filter(I => I.t2).length + ' com titulo novo: ler RC.spTxt() e publicar com RC.spPubBg(); ' + wt.filter(I => !I.t2).length + ' sem titulo)');
     if (r.sweep && (r.sweep.ml || r.sweep.sp)) out.push('Excluidos pela tela desde ontem: ML ' + r.sweep.ml + ', Shopee ' + r.sweep.sp);
+    if (r.retomados && (r.retomados.ml || r.retomados.sp || r.retomados.erro)) out.push('Retomados de rodada que caiu no meio: ML ' + r.retomados.ml + ', Shopee ' + r.retomados.sp + ' rascunhos, ' + r.retomados.erro + ' com erro');
     if (r.pilot) out.push('Piloto: recriados ' + r.pilot.recriados.visitas + ' visitas (' + r.pilot.recriados.comVisita + ' com visita, ' + r.pilot.recriados.vendas + ' vendas) x controles ' + r.pilot.controles.visitas + ' visitas (' + r.pilot.controles.comVisita + ' com visita, ' + r.pilot.controles.vendas + ' vendas)');
     const pe = RC.pend(); out.push('Velhos para excluir (lista do dia, RC.pendTxt()): ' + pe.length + ' (ML ' + pe.filter(I => I.pl === 'ML').length + ' com o novo no ar e o velho pausado; Shopee ' + pe.filter(I => I.pl === 'SP').length + ' com o novo no ar e o velho ainda ativo)');
     const kp = Object.values((RC.st && RC.st.items) || {}).filter(I => I.keep && !I.del); if (kp.length) out.push('Velhos que NAO saem (ganharam visita / venda): ' + kp.map(I => I.item).join(', '));
