@@ -2,6 +2,10 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**07/12/2026 21h30 - SECAO 191: FUN100-101-LH8-P (par com lampadas H8; Renegade, Argo / Cronos, C4 Pallas) - dono mandou replicar para as outras lojas e conferir de tempos em tempos. Hoje so 1 por loja (copia de 04/12). Plano de 10 por loja e 18 titulos validados ESPERANDO O OK DO DONO; GERSON fora (302) e ISA TIK TOK cheia. Conferencia a cada 2 dias (11h43).**
+
+**07/12/2026 20h45 - SECAO 190: SSS014VW E VARIACOES PAUSADOS EM TODAS AS LOJAS (ordem do dono): 91 anuncios (ML 36, Shopee 39, TikTok 14, Magalu 2), conferidos por sync - 0 no ar. O CHROME DO PC PRINCIPAL FICOU FORA DO AR DAS 08h27 A NOITE: a pausa foi feita pelo painel de OUTRO Chrome, que NAO tem os dados da recriacao e da revisao dos pausados (IndexedDB so com chaves de novembro). Recriacao de 07/12 e pausado do dia NAO rodaram. Secao 189.9: dono aprovou a copia da Shopee sem video.**
+
 **06/12/2026 22h30 - SECAO 189: RECRIACAO. DONO: "Se nao tiver vendas, nem visitas pode excluir nesse processo" e "na Shopee tente criar com outro titulo diferente nesse processo". FEITO: 4 velhos do ML excluidos; SHOPEE ACEITA A COPIA COM TITULO NOVO - 39 copias no ar na SSS Shopee e JhonJhon (titulo novo por familia, promocao e mapa; 7 do Creta sem video) e 39 velhos fora (1 ficou: ganhou visita). recria_lib VER 2026-12-06: Shopee = rascunho -> RC.spPlan -> ler RC.spTxt -> RC.spPubBg -> RC.delBg (confere 0 visita / 0 venda na hora). GERSON e MULTIPARTS continuam em espera.**
 
 **06/12/2026 09h00 - SECAO 188: ORDENS DO DONO DAS 08h (SKU FUN205-206 nos 2 pares Gol G4; ativar os SSS240FT de capa com lampada vermelha; kit de 4 = SSS240FT-4; variacao tem que ter SKU). FEITO: 5 dos 14 SSS240FT voltaram ao ar (n 7, 8, 11, 15, 16); os 2 pares Gol G4 MAPEADOS no armazem para FUN205-206; fotos dos 2 kits Fox mandadas (sem moldura; dono decide SSS004VW). A SHOPEE RECUSOU EM SILENCIO: reativar os outros 9 SSS240FT e as 5 edicoes (SKU FUN205-206 x2, SKU SSS240FT-4, titulo Fox HB4, descricao Montana H3) - e TITULO NOVO E UNICO (regra de 02/12) NAO DESTRAVOU. Pendentes em FX_ENC_PEND_0612. Pedido ao dono: reativar 1 no app da Shopee e dizer o aviso.**
@@ -7465,3 +7469,64 @@ DONO (06/12, ~21h, respondendo "Posso excluir os 4 anuncios velhos do Mercado Li
 - Ver em 07/12 se as 39 copias continuam NORMAL (a Shopee pode derrubar depois) e se ganharam visita.
 - Os 2 FUN100-101 da Isadora ML com erro "rascunho diferente do velho" (so saleTerms) seguem ativos, fora da fila.
 - GERSON e MULTIPARTS: 40 rascunhos parados e fila de 1.787 esperando a analise do dono.
+
+## 189.9 07/12/2026 (08H15 A 09H30): DONO APROVOU A COPIA SEM VIDEO; RODADA DA MANHA INTERROMPIDA (CHROME FORA DO AR)
+- DONO (07/12, 08h15): "Pode recriar sem video mesmo, e pode fazer as pendencias de hoje" -> copia da Shopee SEM o video do velho e regra (REGRAS secao 10); a rodada do dia foi adiantada para a manha.
+- COPIAS DE 06/12 (sync as 08h25): as 39 seguem online / NORMAL com o titulo novo e a promocao; 0 visita, 0 venda, 0 curtida ainda.
+- OS 2 FUN100-101 DA ISADORA COM "rascunho diferente do velho" (MLB7764655198 e MLB7764668290): os velhos sao "Sem garantia" (saleTerms so com WARRANTY_TYPE) e a copia vem com um WARRANTY_TIME VAZIO a mais - nao e diferenca de verdade. Lib: a comparacao ignora termo sem valor; RC.retryML([itens]) tenta de novo item parado com erro (so se o velho segue ativo com 0 / 0 / 0). Achado para o dono: esses 2 anuncios estao "Sem garantia" no ML (o padrao e 90 dias) - a copia sai igual ao velho.
+- RC.go() COMECOU AS 08h21 (aba propria; fase "ML: sincronizando visitas") e AS 08h27 O CHROME DO PC PAROU DE RESPONDER (todas as chamadas do Claude in Chrome com timeout ate 09h30; dono avisado as 08h45). Nao deu para ver ate onde a rodada foi.
+- LIB VER 2026-12-07 (commitada em 07/12 a noite junto com a secao 190): RC.resume() no comeco do RC.run retoma item que ficou no meio (ML: velho pausado sem o novo no ar -> RC.mlOne continua do passo gravado e, se o novo ja subiu, so registra; Shopee: rascunho sem conferencia); RC.spPub nunca regrava nem publica de novo rascunho que ja esta online / publicando; RC.retryML; comparacao de garantia.
+- RETOMAR: check-in agendado para 10h45 (e a rotina das 17h54): commitar a lib, RC.go() (retoma o que parou), RC.retryML dos 2 FUN100-101, titulos e RC.spPubBg() na Shopee, lista do dia ao dono.
+
+# 190. 07/12/2026 (20H25 A 20H45): SSS014VW E VARIACOES PAUSADOS EM TODAS AS LOJAS (DONO, 13h10: "pause todos os SSS014VW E suas variacoes")
+- REGRA ATE NOVA ORDEM: SSS014VW (kit Gol / Voyage / Saveiro G5 2009-2013, moldura cromada) e variacoes (SSS014VW-MHB4 Led; SSS014VW-XHB4 Xenon ja estava pausado pela regra do -XHB4) ficam PAUSADOS em todas as lojas; nenhuma rotina reativa, replica, recria ou mexe no preco. **Pausados por ordem do dono: SSS014VW*, SSS510TA*, SSS218HD*, SSS101FT*, SSS707CV*, SSS044VW*, -XHB4.** O dono nao disse o motivo.
+- POR QUE SO AS 20h25: o conector do Claude in Chrome ficou fora do ar das 08h27 as ~20h25 (PC principal). O dono mandou "TENTE NOVAMENTE" pelo painel lateral de OUTRO Chrome (aba dele "Mercado Livre Produtos"): o trabalho foi feito NA ABA DELE, sem sair da pagina (abrir aba nova tinha travado o conector duas vezes).
+- ATENCAO - ESTE CHROME NAO E O DE SEMPRE: o IndexedDB claude_work dele so tem chaves antigas de novembro (FX_FIT_* de 24/11, G2_*, GERSON_*, PMED_*, R214_*); NAO tem G3_DAYLIB, G3_BOOT2, FX_RC_STATE, FX_PAUSADOS_REVISAO, FX_ENC_PEND_0612. A recriacao diaria e a revisao dos pausados dependem desses dados e NAO rodam neste Chrome sem reconstruir. O gerson_lib (__G) carrega normal pelo GitHub.
+- LEITURA (antes de pausar; SKU principal /^SSS014VW($|-)/ + SKU de variacao): ML 7.541 linhas lidas + busca por SKU (searchType 5, vagueSearchType 1 e 2: as mesmas 36); Shopee 12.283 linhas + variacao dos 828 anuncios com variacao (batch-edit-index: 7 com SSS014VW, todos com 1 variacao so do SKU, nenhum anuncio misturado); TikTok 2.728 (active 2.408, reviewing 6, inactive 314) + variation-list dos 356 com variacao (0 com SSS014VW); Magalu 284.
+- ESTAVAM NO AR (todos pausados): ML 36 (SS LIGHT 12, Isadora 12, BELLIPARTS 12; 1 SSS014VW-MHB4 em cada); Shopee 39 (SSS Shopee 8, JhonJhon 8, GERSON 11, MULTIPARTS 12); TikTok 14 (SSS LIGHT TIKTOK 8, ISA TIK TOK 6); Magalu 2 (SSS014VW e SSS014VW-MHB4). Total 91. Ja estavam fora: Shopee 9 UNLIST (MULTIPARTS 5, GERSON 4: -XHB4 e "Farolete"), Magalu 1 deleted.
+- COMO: Shopee POST form /api/shopee/product/updateUnlist {flag false, ids} (20 por chamada; devolve chave do check-process); Magalu POST form /api/magalu/product/product-state {id, state false}; TikTok POST JSON /api/tiktok/product/one-update-unlist {flag false, productId}; ML POST form /api/mercado/product/one-update-unlist {flag false, productId} (1 por chamada, 1,2 s).
+- CONFERIDO por sync + releitura NA 1a RODADA: Shopee 39 UNLIST (edit), ML 36 paused (indice), TikTok 14 inactive/inactive (indice), Magalu 2 inactive (sync da loja + indice). 0 no ar.
+- PARA REATIVAR quando o dono mandar (mesmas rotas com flag true / state true; na Shopee devolver para a "DEZ ..." da loja): IndexedDB FX_PAUSA_014_0712 / FX_PAUSA_014_RES_0712 DESTE Chrome e a lista abaixo.
+  - ML BELLIPARTS: MLB5654897225 (-MHB4), MLB8042363004, MLB5601102567, MLB5601133621, MLB8042340824, MLB5601133561, MLB5578370063, MLB5578382395, MLB5578369377, MLB5578369345, MLB8014576574, MLB8011214854
+  - ML Isadora ML: MLB5654894083 (-MHB4), MLB8058994106, MLB5601057221, MLB5601066265, MLB5601054133, MLB5601051263, MLB5358973787, MLB5358999095, MLB5358999079, MLB5358973743, MLB5358986511, MLB5358264805
+  - ML SS LIGHT: MLB5654880949 (-MHB4), MLB8042227988, MLB5601045039, MLB8042261498, MLB8042261448, MLB8042261414, MLB5358999033, MLB5358999013, MLB5358973647, MLB5358986415, MLB5359033489, MLB5357561241
+  - Shopee SSS Shopee: 58224786679 (-MHB4), 58270486155, 58270486132, 58270486119, 58219875509, 58273399001, 58220463751, 58220463788
+  - Shopee JhonJhon: 58274801498 (-MHB4), 58273463708, 58220463917, 58270479886, 58220463893, 58270479865, 58270486227, 58269881551
+  - Shopee MULTIPARTS: 58211776269 (-MHB4), 23899889937, 23795397477, 23799899117, 58224110402, 23699899117, 58274125130, 58274125128, 22894995471, 23394990166, 58211776218 (-MHB4), 58211395876
+  - Shopee GERSON: 58273288902, 58272824085, 58272826149, 58272826136, 58222808007, 58272826114, 58211910199, 58261878545, 23599494265, 58211895334, 58211884174
+  - TikTok SSS LIGHT TIKTOK (id UpSeller): 27379422611987076 (-MHB4), 27379422146583045, 27379422492663916, 27379422213312236, 27379422213312238, 27379422213312240, 27379422213312242, 27379422213312234
+  - TikTok ISA TIK TOK (id UpSeller): 27379422282564351, 27379422282568264, 27379422282568262, 27379422282568260, 27379422282568256, 27379422282568258
+  - Magalu (id UpSeller): 27379420109719274 (SSS014VW), 27379420110666216 (SSS014VW-MHB4)
+- LIBS: robo/recria_lib.js RC.PAUSED e robo/px4_lib.js FORA ganharam /^SSS014VW/; REGRAS secao 8.
+- NAO FEITO HOJE (o Chrome deste PC nao tem os dados): recriacao de 07/12 (ML e Shopee) e o pausado do dia (Kit Celta 1999-2006 da MULTIPARTS).
+
+# 191. 07/12/2026 (20H50 A 21H30): FUN100-101-LH8-P - REPLICAR PARA AS OUTRAS LOJAS + CONFERIR DE TEMPOS EM TEMPOS (DONO: "Tenho um produto que precisa ser replicado pra outras lojas, vc precisa verificar isso de tempos em tempos. FUN100-101-LH8-P")
+- PRODUTO (descricao da MULTIPARTS): par de farois de milha (lado direito e esquerdo), lente lisa em policarbonato, encaixe H8 (35W no maximo), acompanha par de lampadas halogenas H8 35W (brinde); NAO leva chicote, rele nem botao. Anuncios de origem na MULTIPARTS (3): Jeep Renegade 2016-2022 (22497458965, 109,00 -> 81,88), Fiat Argo / Cronos "2016 17 18 19 20 21" (22692962163, 99,00 -> 81,88), Citroen C4 Pallas 2009-2013 (22797454250, 89,00 -> 81,88).
+- JA EXISTE (07/12 21h): ML SS LIGHT 1, Isadora 1, BELLIPARTS 1 (C4 Pallas, 89,00, sem desconto - 8% cairia na faixa proibida 79,00-85,78); Shopee SSS 1 e JhonJhon 1 (C4 Pallas, 89,00 -> 81,88), MULTIPARTS 3, GERSON 0; TikTok SSS LIGHT 1 (C4 Pallas, 89,00), ISA 0 (loja cheia: 1.051 anuncios para limite de 1.000); Magalu 1 (C4 Pallas) - todos da copia da MULTIPARTS de 04/12 (secao 181, "1 por SKU por loja").
+- PLANO (10 por loja; esperando o OK do dono para os titulos): ML +9 em cada loja (27); Shopee SSS +9, JhonJhon +9, MULTIPARTS +7 (34); GERSON 0 (nao tem anuncio desse SKU: copiar de outra loja = risco do 302, so com o OK do dono); TikTok SSS LIGHT +9; ISA TIK TOK fora (cheia); Magalu ja tem o 1. Preco 89,00 em tudo; Shopee e TikTok com 8% (81,88); ML sem desconto (faixa proibida). Compatibilidade no ML por carro e ano do titulo. Estoque 10, garantia 90 dias, 0,85 kg 25x35x25.
+- ANOS: o anuncio da MULTIPARTS diz Argo / Cronos 2016-2021, mas nao existe Argo 2016 (lancado em 2017) - titulos com 2017 A 2021, igual aos outros pares Argo / Cronos do dono (FUN100-101-LH8). Conferir com o dono.
+- SEO (autocomplete do Google, 10 consultas, 07/12): "farol de milha renegade" + anos 2016 a 2025 e "farol de neblina renegade"; "farol de milha argo" + 2018 a 2026, "farol de neblina argo"; "farol de milha cronos" + 2019 a 2026; "farol de milha c4 pallas" + 2008, 2010, 2011 e "farol de neblina c4 pallas". "par farol de milha com lampada h8": sem sugestao. A busca do ML (lista.mercadolivre.com.br) e bloqueada por robots.txt para a ferramenta: nao usada.
+- TITULOS ML (9 novos, 63 a 69 caracteres; 6 a 11 palavras de diferenca de qualquer titulo das 3 lojas do ML):
+  1. Par Farol De Milha Neblina Jeep Renegade 2016 A 2022 Lampadas H8
+  2. Par Farol Neblina Jeep Renegade 2016 17 18 19 20 21 22 Lente Lisa
+  3. Par Farol Auxiliar Jeep Renegade 2016 A 2022 Encaixe H8 Com Lampadas
+  4. Par Farol Milha Jeep Renegade 2016 2017 2018 2019 2020 2021 2022
+  5. Par Farol De Milha Fiat Argo 2017 A 2021 Com Lampadas H8 Lente Lisa
+  6. Par Farol Neblina Fiat Argo 2017 2018 2019 2020 2021 Encaixe H8
+  7. Par Farol De Milha Fiat Cronos 2017 A 2021 Com Lampadas H8 Lente Lisa
+  8. Par Farol Auxiliar Fiat Cronos 2017 2018 2019 2020 2021 Lente Lisa
+  9. Par Farol Milha Citroen C4 Pallas 2009 2010 2011 2012 2013 Encaixe H8
+- TITULOS SHOPEE E TIKTOK (9 novos, 102 a 116; 9 a 20 palavras de diferenca de qualquer titulo das 4 lojas da Shopee e das 2 do TikTok, sem conter / estar contido em outro, 6+ entre eles):
+  1. Par Farol de Milha Neblina Jeep Renegade 2016 2017 2018 2019 2020 2021 2022 com Lampadas Halogenas H8 Lente Lisa
+  2. Par Farol Auxiliar Jeep Renegade 2016 A 2022 Lado Direito e Esquerdo Encaixe H8 Lente Policarbonato com Lampadas
+  3. Par Farol Neblina Renegade 2016 17 18 19 20 21 22 Jeep Lampada H8 35W Lente Lisa Para-choque Dianteiro
+  4. Par Farol Milha Auxiliar Jeep Renegade 2016 A 2022 Neblina Lampadas Halogenas H8 35W Lado Direito e Esquerdo
+  5. Par Farol de Milha Neblina Fiat Argo 2017 18 19 20 21 com Lampadas Halogenas H8 Lado Direito e Esquerdo
+  6. Par Farol Auxiliar Fiat Argo 2017 A 2021 Lente Lisa Policarbonato Encaixe H8 com Lampadas Para-choque Dianteiro
+  7. Par Farol de Milha Fiat Cronos 2017 2018 2019 2020 2021 com Lampadas Halogenas H8 Lente Lisa Lado Direito e Esquerdo
+  8. Par Farol Neblina Auxiliar Fiat Cronos 2017 A 2021 Encaixe H8 Lampadas 35W Lente Policarbonato Para-choque Dianteiro
+  9. Par Farol Auxiliar Neblina Citroen C4 Pallas 2009 A 2013 Lente Lisa Policarbonato Encaixe H8 com Lampadas 35W
+  (no arquivo os titulos vao COM acento: Lampadas = Lâmpadas, Halogenas = Halógenas.) MULTIPARTS leva 7 (sem o 1 e o 5: ela ja tem Renegade e Argo / Cronos).
+- ARMADILHA DA MULTIPARTS: existe la um titulo generico "Par Farol De Milha Neblina Auxiliar H8 H8"; qualquer titulo novo com par + farol + de + milha + neblina + auxiliar + h8 CONTEM todas as palavras dele (a Shopee descarta). Por isso o 4 ficou sem o "de" e o 5 com os anos abreviados (o "Par Farol Fiat Argo 2017 2018 2019 2020 2021" da MULTIPARTS tambem cabia dentro).
+- COMO EXECUTAR: a maquina de replica (G3_DAYLIB: G3.mlItem / G3.xItem, __B para a BELLIPARTS) esta SO no IndexedDB do Chrome do PC principal; este Chrome nao tem. Fazer no PC principal, ou remontar.
+- CONFERENCIA DE TEMPOS EM TEMPOS (pedido do dono): lembrete nesta conversa a cada 2 dias as 11h43 - conta o FUN100-101-LH8-P por loja contra a meta (10 por loja; Magalu 1; ISA so com vaga), ve se alguma copia caiu / foi removida pela plataforma, e procura SKU novo (criado nos ultimos 7 dias) que esta numa loja e falta nas outras. Relata e pergunta antes de criar.
