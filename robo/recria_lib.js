@@ -276,7 +276,7 @@
     const m = /-M(H1|H3|H4|H7|H8|H11|H16|H27|HB3|HB4)$/.test(I.sku), xn = /-X(H1|H3|H4|H7|H8|H11|H16|H27|HB3|HB4)$/.test(I.sku);
     if (t.has('xenon') !== xn) return 'Xenon so (e sempre) em SKU -X';
     if (m && !t.has('led')) return 'SKU -M sem Led no titulo';
-    if (!m && /super led|6000k|led 6k/i.test(c)) return 'Super LED em SKU sem -M';
+    if (!m && (/super led|led 6k|led 6000k/i.test(c) || (/6000k/i.test(c) && !xn))) return 'Super LED em SKU sem -M';
     if (t.has('led') && !m && !t.has('drl') && !t.has('full')) return 'Led em SKU sem -M';
     const ya = RC.years(I.t).join(','), yb = RC.years(c).join(','); if (ya !== yb) return 'anos diferentes do velho (' + ya + ' x ' + yb + ')';
     return '';
@@ -293,7 +293,8 @@
   // MODELOS POR FAMILIA (escritos a mao em 06/12, conferidos com a descricao de cada SKU; {CAR} = carro + versao + anos do velho).
   // SKU novo na fila: escrever os modelos aqui (ler a descricao antes) ou dar o titulo a mao com RC.spSetTitle.
   const corolla = t => { const tr = []; const re = /(GLi|XEi|Altis|XRS|Upper|Sedan|1\.8|2\.0)/g; let m; while ((m = re.exec(t))) if (!tr.includes(m[1])) tr.push(m[1]); const y = RC.years(t); return y.length ? ['Toyota Corolla ' + (tr.length ? tr.join(' ') + ' ' : '') + y.join(' ')] : []; };
-  const creta = t => { const y = RC.years(t); if (!y.length) return []; const a = 'Hyundai Creta ' + y[0] + ' A ' + y[y.length - 1], b = 'Hyundai Creta ' + y.join(' '); return (String(t).match(/\b(?:19|20)\d\d\b/g) || []).length < y.length ? [b, a] : [a, b]; };
+  const creta = t => { const y = RC.years(t); if (!y.length) return []; const tr = []; const re = /(N Line|Platinum|Limited|Comfort|Attitude|Sport|Action|Smart|Pulse|Ultimate|Prestige|1\.0|1\.6|2\.0|Turbo)/g; let m; while ((m = re.exec(t))) if (!tr.includes(m[1])) tr.push(m[1]); const h = 'Hyundai Creta ' + (tr.length ? tr.join(' ') + ' ' : ''); const a = h + y[0] + ' A ' + y[y.length - 1], b = h + y.join(' '); return (String(t).match(/\b(?:19|20)\d\d\b/g) || []).length < y.length ? [b, a] : [a, b]; };
+  const golg3 = t => { const ms = []; const re = /\b(Gol|Parati|Saveiro)\b/g; let m; while ((m = re.exec(t))) if (!ms.includes(m[1])) ms.push(m[1]); const y = RC.years(t); if (!ms.length || !y.length || !/\bG3\b/i.test(t)) return []; return [ms.join(' ') + ' G3' + (/fase\s*2/i.test(t) ? ' Fase 2' : '') + ' ' + y.join(' ')]; };
   const polo1214 = t => (RC.years(t).join(',') === '2012,2013,2014' && /polo/i.test(t) ? [''] : []);
   const T_DLT = [
     'Kit Farol de Milha Neblina {CAR} com Moldura DRL Full LED e Seta Chicote Relé Botão Encaixe H8',
@@ -365,7 +366,63 @@
     'Par Grade Farol Auxiliar Neblina VW Polo 2012 2013 2014 Acabamento Cromado Plástico Resistente Lado Direito e Esquerdo',
     'Par Moldura Grade Para-choque Dianteiro Volkswagen Polo 2012 2013 2014 Farol Milha Aro Cromado Sob Medida',
     'Par Grade Farol de Milha VW Polo 2012 2013 2014 com Furo Aro Cromado Reposição Encaixe Sob Medida Novo'];
-  RC.TPL = { 'SSS905RN-DLT622': [corolla, T_DLT], 'SSS905RN-DLT622-MH8': [corolla, T_DLT_M], 'SSS1306HY': [creta, T_CRETA], 'MDM343-344': [polo1214, T_POLO] };
+  // Corolla + DRL com Xenon (descricao: "01 Par de Lampadas Xenon H8 Brancas + Reatores")
+  const T_DLT_X = [
+    'Kit Farol de Milha Neblina {CAR} Xenon H8 com Reator Moldura DRL Full LED e Seta Chicote Relé Botão',
+    'Kit Farol Auxiliar {CAR} Lâmpadas Xenon H8 Brancas com Reatores Moldura DRL Full LED com Seta Chicote',
+    'Kit Completo Farol Neblina {CAR} Xenon H8 Reator Moldura DRL Full LED Luz Diurna e Seta',
+    'Kit Farol de Milha {CAR} Xenon H8 com Reatores Moldura DRL Full LED Seta Integrada Plug and Play',
+    'Kit Farol Neblina Auxiliar {CAR} Moldura DRL Full LED Seta Lâmpadas Xenon H8 Reator Chicote Relé Botão',
+    'Kit Farol de Milha {CAR} Xenon H8 Reator Moldura DRL Full LED com Seta Chicote Botão',
+    'Kit Farol Neblina {CAR} Xenon H8 Branco Reatores Moldura DRL Full LED Seta Integrada',
+    'Kit Farol Auxiliar {CAR} Lâmpadas Xenon H8 Moldura DRL Full LED e Seta Chicote Relé Reator',
+    'Kit Completo Farol Milha {CAR} Xenon H8 com Reator Moldura DRL Full LED Seta Plug and Play',
+    'Kit Farol Milha Neblina {CAR} Xenon H8 Reatores Moldura DRL Full LED Seta Chicote Botão',
+    'Kit Farol de Neblina {CAR} Xenon H8 Branco com Reator Moldura DRL Full LED Luz Diurna e Seta',
+    'Kit Farol Milha Auxiliar {CAR} Xenon H8 Reator Moldura DRL Full LED Seta Lente Policarbonato',
+    'Kit Farol Auxiliar Neblina {CAR} Xenon H8 com Reatores Moldura DRL Full LED Seta Para-choque Dianteiro',
+    'Kit Farol de Milha Completo {CAR} Lâmpadas Xenon H8 Reator Moldura DRL Full LED Seta Integrada'];
+  // Creta com Super LED (descricao: "Super LED H8 6000K") e com Xenon ("Xenon H8 6000K (acompanha Reator)")
+  const T_CRETA_B = [
+    'Kit Farol de Milha {CAR} Grade Preta DRL com Pisca {B} Chicote Relé Botão Modelo Original',
+    'Kit Farol Auxiliar {CAR} Moldura Preta com DRL e Pisca Lente Lisa {B} Chicote Relé Botão',
+    'Kit Farol Neblina Milha {CAR} Grade Preta DRL Luz Diurna Pisca {B} Chicote Botão',
+    'Kit Completo Farol Auxiliar {CAR} Moldura Preta DRL Seta Lente Policarbonato {B}',
+    'Kit Farol de Neblina {CAR} com Grade Preta DRL Pisca {B} Botão Modelo Original',
+    'Kit Farol Milha Auxiliar {CAR} Moldura Grade Preta Luz Diurna DRL Pisca Lente Lisa {B}',
+    'Kit Farol de Milha Completo {CAR} Grade Preta DRL com Seta {B} Chicote Relé Botão',
+    'Kit Farol Neblina Auxiliar {CAR} Moldura Preta DRL Pisca Lente Policarbonato {B}',
+    'Kit Farol Auxiliar Milha {CAR} Grade Moldura Preta DRL e Pisca {B} Botão Modelo Original',
+    'Kit Farol de Milha Neblina {CAR} Moldura Preta Daylight DRL Pisca {B} Lente Lisa Chicote Relé',
+    'Kit Completo Farol Neblina {CAR} Grade Preta DRL Luz Diurna com Pisca {B} Lente Lisa Botão',
+    'Kit Farol Auxiliar Neblina {CAR} Moldura Preta DRL Seta {B} Lente Lisa Chicote Relé'];
+  const T_CRETA_S = [   // curtos, para versao com nome comprido (N Line, Platinum...)
+    'Kit Farol de Milha {CAR} Grade Preta DRL Pisca {B} Chicote Relé Botão',
+    'Kit Farol Neblina {CAR} Moldura Preta DRL e Seta {B} Lente Lisa',
+    'Kit Farol Auxiliar {CAR} Grade Preta DRL com Pisca {B} Chicote Botão',
+    'Kit Completo Farol Milha {CAR} Moldura Preta DRL Pisca {B}',
+    'Kit Farol Milha Neblina {CAR} Grade Moldura Preta DRL Seta {B} Relé',
+    'Kit Farol Auxiliar Neblina {CAR} Grade Preta DRL Luz Diurna {B} Botão'];
+  // Gol / Parati / Saveiro G3 Fase 2 (SSS057VW; descricao: lente lisa em vidro, bloco otico, H3, par de molduras, chicote, rele, botao)
+  const T_G3 = [
+    'Kit Farol de Milha Volkswagen {CAR} Lente Lisa de Vidro {B} Moldura Chicote Relé Botão',
+    'Kit Farol Neblina VW {CAR} Lente de Vidro Bloco Ótico {B} Molduras Chicote Botão',
+    'Kit Completo Farol Auxiliar Volkswagen {CAR} Lente Lisa Vidro {B} com Moldura e Chicote',
+    'Kit Farol Milha Auxiliar VW {CAR} Lente Vidro {B} Moldura Botão Relé Sob Medida',
+    'Kit Farol de Neblina Volkswagen {CAR} Vidro Bloco Ótico {B} Molduras Chicote Relé e Botão',
+    'Kit Farol Auxiliar Neblina VW {CAR} Lente Lisa em Vidro {B} Moldura Chicote Relé Botão',
+    'Kit Farol de Milha VW {CAR} Vidro {B} Moldura Chicote Relé Botão',
+    'Kit Farol Neblina Volkswagen {CAR} Lente Vidro {B} Molduras Chicote Botão Relé',
+    'Kit Completo Farol Milha VW {CAR} Lente Lisa Vidro {B} Moldura',
+    'Kit Farol Auxiliar Volkswagen {CAR} Bloco Ótico Vidro {B} Moldura Chicote',
+    'Kit Farol Milha Neblina VW {CAR} Lente de Vidro {B} Sob Medida Moldura Botão',
+    'Kit Farol de Milha Completo Volkswagen {CAR} Lente Lisa Vidro {B} Molduras',
+    'Kit Farol Neblina Auxiliar Volkswagen {CAR} Lente Vidro {B} Moldura Chicote Relé Botão',
+    'Kit Farol Milha VW {CAR} Lente Lisa de Vidro Bloco Ótico {B} Molduras Relé Botão'];
+  const withB = (T, Bs) => [].concat(...Bs.map(b => T.map(x => x.replace('{B}', b))));
+  RC.TPL = { 'SSS905RN-DLT622': [corolla, T_DLT], 'SSS905RN-DLT622-MH8': [corolla, T_DLT_M], 'SSS905RN-DLT622-XH8': [corolla, T_DLT_X], 'SSS1306HY': [creta, T_CRETA.concat(withB(T_CRETA_S, ['Lâmpada H8 35W', 'Encaixe H8']))],
+    'SSS1306HY-MH8': [creta, withB(T_CRETA_B.concat(T_CRETA_S), ['Super LED 6000K H8', 'Lâmpadas Super LED 6000K', 'Super LED 6000K Encaixe H8'])], 'SSS1306HY-XH8': [creta, withB(T_CRETA_B.concat(T_CRETA_S), ['Xenon H8 com Reator', 'Xenon H8 6000K Reator', 'Lâmpadas Xenon H8 Reator'])],
+    'SSS057VW': [golg3, withB(T_G3, ['Encaixe H3', 'Lâmpadas H3'])], 'SSS057VW-MH3': [golg3, withB(T_G3, ['Super LED H3 6000K', 'Lâmpadas Super LED H3'])], 'SSS057VW-XH3': [golg3, withB(T_G3, ['Xenon H3 com Reator', 'Xenon H3 Reator'])], 'MDM343-344': [polo1214, T_POLO] };
   // GENERICO (SKU sem modelo): mantem o titulo do dono (carro e anos) e troca / acrescenta so palavras verdadeiras para o produto:
   // marca, Milha / Neblina / Auxiliar, Completo, encaixe e chicote lidos da descricao (__UT.candidates) + "Lado Direito e Esquerdo",
   // "Para-choque Dianteiro" e, se a descricao disser, lente e "Sob Medida". Sai marcado 'generico': LER antes de publicar.
