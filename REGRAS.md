@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 07/12/2026, 23h)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 08/12/2026, 19h)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -66,7 +66,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 - **Preço muito acima do padrão da loja → igualar pela PROMOÇÃO, sempre, sem perguntar** (dono, 07/12: "Esse valor tá fora do padrão da loja iguale ele com promoções faça isso sempre que achar preços muito altos"). Padrão = preço final mais comum do mesmo SKU na própria loja. Antes de aplicar: conferir que o título é do mesmo produto (par x kit); teto de 50% na Shopee; ML fora da faixa 79,00–85,78; BELLIPARTS sem desconto. Primeiro caso: GERSON FUN240-2 (12 pares a 67,05; README 192.4).
 - **ML: desconto só vale se `promotionFinishDate` ≥ hoje.** O índice do UpSeller continua mostrando o "Preço com Desconto" vencido (07/12: ~2.400 anúncios da SS LIGHT e da Isadora estavam sem desconto desde 02/12 e pareciam com; recriados até 31/12, README 192.5). TikTok: o status da atividade e o `activityId` do anúncio também ficam velhos — conferir pela lista de produtos da atividade.
 - **Desconto máximo 8%** em qualquer produto. Exceções do dono: 18% quando há muito estoque (Kicks SSS321NS, Vectra); FUN249-250 aceitou mais de 8%; FUN977-978 (T-Cross) até 35% ou até chegar a R$ 380; GERSON com 12% em parte das promoções de dezembro.
-- **"Publique 8% mais caro e dê 8% de desconto sempre"** (04/12, dito ao pedir a réplica do SSS414FD-MHB4 — CONFIRMAR com o dono se vale para toda réplica).
+- **"Publique 8% mais caro e dê 8% de desconto sempre"** (04/12, réplica do SSS414FD-MHB4; repetido em 08/12 no SSS096VW: "coloque 8% a mais no preço e já adicione promoção em todas as lojas").
 - **Mercado Livre**: preço final nunca entre **79,00 e 85,78** (acima de 78,98 o dono paga frete de 15 a 20 reais). Se o desconto cair nessa faixa, fica sem desconto.
 - **Lojas secundárias (MULTIPARTS, GERSON, Magalu)** com preço cheio acima do da SSS Shopee: o preço cheio fica e o preço promocional vai para o final da SSS Shopee (05/12). Acima de 25% da referência: conferir título x SKU antes e, se bater, aplicar o mesmo desconto (05/12 noite: "vc aplica o que fez hoje, mexe no desconto ao invés de alterar o preço"); se o título indica outro produto (outro carro/kit), fica fora e vai para o dono. BELLIPARTS: sem desconto, só relatório.
 - **Shopee**: desconto de promoção no máximo **50%** (acima disso: `product_activity_discount`). Anúncio em promoção NÃO aceita mudança de preço cheio (tirar das promoções antes). No rascunho, baixar o preço mais de ~50% trava o lote inteiro (`product_price`).
@@ -108,6 +108,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
   - **Variação sempre com SKU** (dono, 06/12): na impressão sai o SKU da variação — anúncio sem variação, ou todas as variações com o SKU certo (o Claude escolhe; pôr o SKU é o padrão). Em 06/12 os 194 ativos com variação da Shopee estavam com SKU; 1 divergente (MULTIPARTS 58211396855: anúncio SSS623MS, variação SSS905RN).
   - Fox / SpaceFox 2010-2014 sem moldura: o dono indica **SSS004VW** — ele confirma depois de ver as fotos (enviadas em 06/12); não trocar antes.
   - **Par HB20 / HB20S 2012-2015 com molduras = FUN108-109-MDM387-388**; com par de halógenas H8 = **FUN108-109-MDM387-388-LH8-P** (dono, 07/12; MULTIPARTS 22297458222 a 282,15 com 8%).
+  - **SSS096VW = kit Gol / Parati / Saveiro / Voyage quadrado** (Gol 1987-1994, Parati 1987-1995, Saveiro 1987-1997, Voyage 1988-1994), encaixe H3, lente de policarbonato; 20 anúncios por loja (dono, 08/12; README 193).
   - Gol G4: par FUN205-206; kit **SSS013VW = botão tic tac**; **SSS011VW = botão modelo original**.
   - SSS414FD = botão modelo original e SSS405FD = botão tic tac (mesmo produto no armazém: SSS414FD baixa do SSS405FD).
   - SSS517TA = botão original; SSS518TA = botão tic tac (produtos diferentes).
@@ -131,6 +132,7 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 
 ## 9. Armazém (Produtos do Armazém)
 
+- **Pode sempre criar no armazém** (dono, 08/12): SKU novo sem produto → criar na hora, no padrão abaixo, e mapear os anúncios.
 - Produto novo: **estoque 10**; código de barras **6825 + 7 dígitos + verificador** (anotar em G3_GTIN_GERADOS); apelido = nome da nota fiscal; categoria FAROL DE MILHA, NCM 85122011, CEST 0105500, grupo de imposto 78065, UN, origem 0, 850 g, 25 x 35 x 25. Custo e fornecedor: o dono completa (fabricado costuma ser AUTOPLUS).
 - Mapeamento: SKU igual; sufixos -L/-M/-X caem no produto base; SSS414FD → SSS405FD; SSS408FD → produto SSS441FD (Ecosport); combos SSS905RN-DLT622* → DLT622 e SSS529TA-DLT619 → DLT619; XH4 (par de lâmpada Xenon H4) tem produto próprio; SSS011VW*, SSS981RN, SSS505TA e SSS905RN-V têm produto próprio (05/12). Só os ATIVOS são vinculados (pausado não vende); unitário e SKU sem produto ficam fora (05/12 noite: 580 linhas vinculadas, README 184).
 - Importados x fabricados e insumos: skill `fechamento-vendas-upseller`.
