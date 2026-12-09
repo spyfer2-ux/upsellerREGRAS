@@ -2,6 +2,8 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**09/12/2026 11h40 - SECAO 195: SSS713CV E SSS714CV (E -MH3 / -XH3) PAUSADOS EM TODAS AS LOJAS POR ORDEM DO DONO - 570 anuncios (ML 309, Shopee 191, TikTok 64, Magalu 6), conferidos por sync: 0 no ar. REGRAS 8 e libs atualizadas.**
+
 **09/12/2026 07h45 - SECAO 193 CONCLUIDA: SSS096VW em 160 anuncios - ML 60, Shopee 80 (GERSON +20 com titulos proprios, ok do dono ao risco do 302), TikTok 20 - todos com promocao (BELLIPARTS sem desconto pela regra) e no armazem. Check-in do 302 na GERSON as 12h07.**
 
 **08/12/2026 22h35 - SECAO 194: LAMPADA NA DESCRICAO - FEITO E CONFERIDO POR SYNC. Dono: "Veja isso em todas as lojas" -> levantamento (2.208 kits em 52 SKUs sem lampada) -> "Sim" para 1.540 anuncios (Magalu fora). RESULTADO: TikTok 68 de 68, Shopee 938 de 938 (9 so pegaram na 2a passada), ML 532 de 534 (2 da Isadora SSS414FD Fiesta Supercharger, MLB8042294030 e MLB8019322454: o editor nao grava - ficam para o dono). robo/lamp_fix.js (commit 544b630). Regra nova no REGRAS 5.**
@@ -7631,3 +7633,12 @@ DONO (18h05, pelo painel do Chrome do PC principal, aba nos rascunhos do ML): "e
 ## 194.4 TOTAL
 - 1.538 de 1.540 com a linha de lampada no ar (TikTok 68, Shopee 938, ML 532). Pendentes: ML Isadora MLB8042294030 e MLB8019322454 (SSS414FD, familia com 2 user products; "sem resposta do batch-update" em 3 tentativas).
 - Nao mexidos (decisao do dono): LED de fabrica (SSS1305HY, SSS321NS, SSS110HD, SSS981RN, SSS621DLT = 338), kits com foto sem lampada (SSS240FT-4, SSS413FD, SSS080VW, SSS413FD-V, SSS189-190, SSS117-118, SSS623MS = 403), grupo C (SSS036VW, SSS710CV, SSS505TA, SSS702CV = 50 sem texto + 295 "nao acompanha") e Magalu (21 do plano).
+
+# 195. 09/12/2026 (10H55 A 11H40): SSS713CV E SSS714CV E VARIACOES PAUSADOS EM TODAS AS LOJAS (DONO: "PAUSE 713CV E TODAS SUAS VARIACOES" / "PAUSE 714CV E TODAS SUAS VARIACOES")
+- Pedido pelo painel lateral do Chrome do PC principal (aba dele "Saida Manual"; ele tambem tinha "Criar Saida" aberta - nao mexi nas abas dele, trabalho numa aba propria). O dono nao disse o motivo.
+- REGRA ATE NOVA ORDEM (REGRAS 8): SSS713CV, SSS713CV-MH3, SSS713CV-XH3 e SSS714CV ficam PAUSADOS em todas as lojas; nenhuma rotina reativa, replica, recria ou mexe no preco. robo/recria_lib.js RC.PAUSED e robo/px4_lib.js FORA ganharam /^SSS713CV/ e /^SSS714CV/.
+- LEITURA (G3.pullAud, 22.732 anuncios + busca por SKU no ML e na Shopee, mesmos numeros; TikTok: 25 anuncios sem SKU com carro GM no titulo lidos pelo edit - nenhuma variacao com SSS713CV/714CV; Magalu: indice com 284): NO AR = ML 309 (SS LIGHT 105 = 713 28 / -MH3 20 / -XH3 20 / 714 37; Isadora 100 = 27/18/18/37; BELLIPARTS 104 = 28/20/20/36), Shopee 191 (SSS 48, JhonJhon 48, GERSON 48 = 9/9/8/22 cada; MULTIPARTS 47 = 8/9/8/22), TikTok 64 (SSS LIGHT TIKTOK 36 + 1 ja inativo, ISA 28), Magalu 6 (SSS713CV 2, -MH3 2, -XH3 1, SSS714CV 1). Total 570.
+- COMO (igual a 190): ML POST form /api/mercado/product/one-update-unlist {flag false, productId = id do UpSeller} (testado em 1 e conferido por sync antes do lote); Shopee POST form /api/shopee/product/updateUnlist {flag false, ids} de 20 em 20; TikTok POST JSON /api/tiktok/product/one-update-unlist {flag false, productId}; Magalu POST form /api/magalu/product/product-state {id, state false}. 0 erro.
+- CONFERIDO POR SYNC + RELEITURA (11h40): ML 309 paused, Shopee 191 UNLIST, TikTok 65 inactive, Magalu 6 com status 0. NO AR: 0.
+- PARA REATIVAR quando o dono mandar: mesmas rotas com flag true / state true (na Shopee devolver para a "DEZ ..." da loja; no ML o desconto de 8% ate 31/12 continua nos que tinham). Lista completa (pl, loja, id do UpSeller, MLB, SKU, titulo) no IndexedDB FX_PAUSA_713_714_0912 do Chrome do PC principal.
+- Estes SKUs tinham ganhado a linha de lampada ontem (194): SSS713CV no grupo A (64 anuncios), SSS714CV (22).
