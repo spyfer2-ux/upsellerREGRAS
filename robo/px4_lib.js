@@ -20,7 +20,7 @@
   const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); return r; };
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
   const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
-  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /-XHB4$/, /^SSS408FD/, /^FUN977-978/];
+  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /^SSS713CV/, /^SSS714CV/, /-XHB4$/, /^SSS408FD/, /^FUN977-978/];
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
   const mode = arr => { const m = {}; arr.forEach(v => m[v] = (m[v] || 0) + 1); const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { v: Number(e[0]), n: e[1], share: e[1] / arr.length } : null; };
   const idxSP = async (shop) => { const all = []; for (let p = 1; p <= 30; p++) { const d = await post('/api/shopee/product/index?pageNum=' + p, { state: 'online', productState: 'NORMAL', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300, shopIds: shop }); if (d.code !== 0) throw new Error('index shopee ' + d.code); const Lx = (d.data && d.data.list) || []; for (const it of Lx) if (String(it.shopId) === shop) all.push(it); if (Lx.length < 300) break; } return all; };

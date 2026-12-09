@@ -37,7 +37,7 @@
   RC.EXCL_ATE = '2026-12-11';  // os 20 controles do piloto ficam fora ate esta data (README 179)
   RC.ML = [['SSL', '1079313', 'SS LIGHT'], ['ISA', '1104549', 'Isadora ML'], ['BEL', '1204662', 'BELLIPARTS']];
   RC.SP = [['SSP', '1108318', 'SSS Shopee'], ['JJ', '1099666', 'JhonJhon Parts'], ['GER', '1188127', 'GERSON'], ['MP', '1223200', 'MULTIPARTS']];
-  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /-XHB4$/];   // SSS014VW: dono, 07/12
+  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /^SSS713CV/, /^SSS714CV/, /-XHB4$/];   // SSS014VW: dono, 07/12; SSS713CV e SSS714CV: dono, 09/12
   // LOJAS EM ESPERA (README 185). Nessas lojas a rotina NAO sincroniza, NAO cria copia, NAO publica e NAO oferece exclusao; as copias ja
   //   criadas em rascunho ficam paradas (RC.held()). Tirar uma loja daqui so com ordem do dono.
   //   GER e MP (dono, 05/12/2026): as lojas ficaram muito tempo pausadas e tem anuncio com venda la -> "precisamos olhar com cuidado".
