@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 09/12/2026, 11h)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 09/12/2026, 15h)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -81,6 +81,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 - Proibido: fita (3M, dupla face, adesiva), nome de loja, "a loja instala", H11 (só H8), 55W/55 Watts.
 - Kit de 4 faróis (FUN240-4) não leva chicote, botão, relé, pingo LED.
 - **Par sem -L não promete lâmpada** (dono, 07/12, GERSON FUN240-2: "Tirar lâmpada"): nada de "com Lâmpadas Halógenas", "Acompanha lâmpadas" ou "01 Par de Lâmpadas ... (Brinde)"; no Importante vai "Não acompanha lâmpadas, chicote elétrico, relê e botão de acionamento". O estoque manda o par sem lâmpada.
+- **Todo KIT vai com lâmpadas** (dono, 09/12: "se é kit, vai com lâmpadas"): kit SSS leva o par de lâmpadas halógenas de brinde e a descrição diz isso no Conteúdo da Embalagem ("01 Par de Lâmpadas Halógenas <encaixe> (Brinde ...)"); nunca "Não acompanha lâmpadas" em kit. Fora: kit construído em LED (DRL / Full LED) e PAR (FUN), que segue a regra do par abaixo. Rascunho do dono que diz "não acompanha" com a capa mostrando lâmpada: vale a regra (SSS432FD, README 196).
 - **Kit que vai com lâmpada tem que dizer na descrição** (dono, 08/12: "os clientes estão perguntando se tem lâmpada e a IA diz que não pq ela se baseia na descrição"): linha "01 Par de Lâmpadas Halógenas <encaixe> (Brinde ...)" no Conteúdo da Embalagem; Led -M = "01 Par de Lâmpadas Super LED 6000K <encaixe>" (não "01 Par Super Led"). Feito em 08/12: 1.538 de 1.540 anúncios conferidos por sync (README 194, robo/lamp_fix.js). Fora: LED de fábrica, kit cuja foto não mostra lâmpada, Polo SSS036VW / Prisma SSS710CV / Hilux SSS505TA / Celta SSS702CV ("não acompanha").
 - Lente: FUN100-101 = policarbonato; FUN100-101-V = vidro; FUN975-976 vidro; FUN207-208 policarbonato; SSS517TA, SSS518TA, SSS014VW (e versões) policarbonato; FUN240-2/FUN240-4 e Fiat Palio 2003-2019, Punto, Brava, Marea = vidro ("a maioria da Fiat é vidro").
 - Compatibilidade: tudo que é **i-Motion** sai da linha VW (MDM343-344 não serve no Polo Sedan 1.6 i-Motion).
