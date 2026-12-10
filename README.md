@@ -7731,3 +7731,4 @@ DONO (18h05, pelo painel do Chrome do PC principal, aba nos rascunhos do ML): "e
 - CONFERIDO POR SYNC (08h55): Shopee 80 a 257,04 -> 236,48; ML 60 ativos a 257,04 (SS LIGHT e Isadora 236,47 ate 31/12), descricao com a linha Super LED e sem halogena, compatibilidade 96 ao vivo.
 - TOTAL SSS432FD-MH8: 160 anuncios (ML 60, Shopee 80, TikTok 20 em revisao).
 - 10/12 09h55 (junto com o check-in do SSS432FD): os 20 do TikTok ja estavam aprovados (active) -> promocao DEZEMBRO 2 (8%) 20/20 e mapa no produto SSS432FD 20/20; GERSON: sync dos 20 SSS432FD-MH8 -> 20 NORMAL (sem 302). TOTAL no ar: 160.
+- 10/12 10h20 (check-in agendado das 10h15, so reconferencia, nada alterado): TikTok SSS LIGHT TIKTOK 20 SSS432FD-MH8 active, 20/20 na productList da DEZEMBRO 2 (ONGOING) e 20 linhas mapeadas no SSS432FD; GERSON: sync dos 20 + releitura do indice -> 20 NORMAL, 257,04 -> 236,48, sem erro. Check-in do MH8 encerrado.
