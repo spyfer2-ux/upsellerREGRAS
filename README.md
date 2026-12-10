@@ -4,7 +4,7 @@
 
 **10/12/2026 09h25 - ROBO DE PRECOS (67.15), RODADA MANUAL PELO PAINEL DO CHROME: 11.682 anuncios das 6 lojas sincronizados e lidos (19.109 com as secundarias); 2 precos corrigidos e confirmados por sync (SS LIGHT: SSS905RN 168,88 -> 139,99 e SSS1306HY-MH8 809,88 -> 819,88); 36 segurados para o dono (33 SSS432FD-MH8 a 257,04 = rascunho dele + 8%; 3 Isadora SSS1306HY); 857 fora da regra sem correcao (757 em promocao); 248 variacoes faltantes; 246 promocoes acima de 8%; 502 anuncios novos em 24 h. Excel no chat e por e-mail (conector do Gmail, anexo por referencia). LIB NOVA: so as 6 lojas entram na regra, 60 paginas, leitura em memoria, OWNER_SKU, PV.ctsv + PV.hash + robo/compact_to_tsv.py.**
 
-**10/12/2026 09h00 - SECAO 199: SSS432FD-MH8 (KIT KA / KA+ / KA SEDAN 2019-2021 COM SUPER LED H8 6000K) EM 160 ANUNCIOS - ML 60 e Shopee 80 no ar com promocao, TikTok 20 em revisao; mapa no produto SSS432FD (ML 60 + Shopee 80).**
+**10/12/2026 09h00 - SECAO 199: SSS432FD-MH8 (KIT KA / KA+ / KA SEDAN 2019-2021 COM SUPER LED H8 6000K) EM 160 ANUNCIOS - ML 60, Shopee 80 e TikTok 20 no ar com promocao; mapa no produto SSS432FD (160).**
 
 **09/12/2026 19h30 - RECRIACAO DO DIA (179.8): ML 62 recriados (SS LIGHT 24, Isadora 38), Shopee 40 com titulo novo (SSS 20, JhonJhon 20) no ar com promocao; os 102 velhos EXCLUIDOS com o OK do dono (22h45).**
 
@@ -7691,6 +7691,7 @@ DONO (18h05, pelo painel do Chrome do PC principal, aba nos rascunhos do ML): "e
 - CONFERIDO POR SYNC (14h50): ML 60 ativos a 214,79 com a lampada na descricao (desconto valido SS LIGHT 20 e Isadora 20); Shopee 80 online 214,79 -> 197,61 com a lampada na descricao.
 - ABAS: o conector alternou entre duas janelas do Chrome (grupo de abas recriado) e a aba de trabalho sumiu 2 vezes; o rascunho so foi publicado depois, numa aba nova (nada ficou pela metade). Estado preparado (titulos, descricoes, fotos, veiculos) no IndexedDB K432_PREP.
 - TOTAL SSS432FD: 160 anuncios (ML 60, Shopee 80, TikTok 20 em revisao).
+- CHECK-IN 10/12 09h52: TikTok SSS LIGHT TIKTOK - 19 de 20 aprovados (active) -> promocao DEZEMBRO 2 (8%) 19/19 e mapa no produto SSS432FD 19/19; 1 em "rectification" (27379422646085641, "Kit Farol de Neblina Ford Ka Sedan SE SE...", motivo do TikTok: "Incorrect Product Category" - os outros 39 do mesmo modelo passaram na mesma categoria 942344): avisado ao dono, nada alterado. GERSON: sync dos 20 SSS432FD -> 20 NORMAL, nada em Falhou/excluido (sem 302).
 - EM ABERTO PELA REGRA NOVA: os kits deixados de fora na 194 (grupo C "nao acompanha": SSS036VW, SSS710CV, SSS505TA, SSS702CV = 345; kits com foto sem lampada: SSS240FT-4 198, SSS413FD 180, SSS080VW 18, SSS413FD-V 2, SSS623MS 1) passam a contrariar a regra - perguntado ao dono se corrige.
 
 # 197. 09/12/2026 (15H00 A 17H40): LAMPADA PELA FOTO - CONFERENCIA FOTO A FOTO E CORRECAO EM TODAS AS LOJAS
@@ -7729,3 +7730,4 @@ DONO (18h05, pelo painel do Chrome do PC principal, aba nos rascunhos do ML): "e
 - TITULOS: arquivo "SSS432FD-MH8 - titulos.md" (20 ML de 63 a 76; 20 Shopee/TikTok de 100 a 111; 20 GERSON de 102 a 120). Conferidos contra todas as lojas (inclusive rascunhos): ML sem repeticao; Shopee e TikTok delta minimo 10; GERSON 5 contra os 4.403 titulos da loja.
 - CONFERIDO POR SYNC (08h55): Shopee 80 a 257,04 -> 236,48; ML 60 ativos a 257,04 (SS LIGHT e Isadora 236,47 ate 31/12), descricao com a linha Super LED e sem halogena, compatibilidade 96 ao vivo.
 - TOTAL SSS432FD-MH8: 160 anuncios (ML 60, Shopee 80, TikTok 20 em revisao).
+- 10/12 09h55 (junto com o check-in do SSS432FD): os 20 do TikTok ja estavam aprovados (active) -> promocao DEZEMBRO 2 (8%) 20/20 e mapa no produto SSS432FD 20/20; GERSON: sync dos 20 SSS432FD-MH8 -> 20 NORMAL (sem 302). TOTAL no ar: 160.
