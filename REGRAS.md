@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 09/12/2026, 17h30)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 10/12/2026, 12h45)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -43,7 +43,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 
 | Plataforma | Tamanho |
 |---|---|
-| Mercado Livre | **até 120** (desde 19/11; os de até 70 continuam valendo). 1ª letra de cada palavra maiúscula, como o ML padroniza |
+| Mercado Livre | **até 120** (desde 19/11; os de até 70 continuam valendo). 1ª letra de cada palavra maiúscula, como o ML padroniza. **Exceção: a categoria Luminárias de Teto (MLB189195, painel PFR22) só aceita até 60** (README 200) |
 | Shopee e TikTok | **91 a 120** |
 | Magalu | até 100 |
 
@@ -116,6 +116,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
   - Fox / SpaceFox 2010-2014 sem moldura: o dono indica **SSS004VW** — ele confirma depois de ver as fotos (enviadas em 06/12); não trocar antes.
   - **Par HB20 / HB20S 2012-2015 com molduras = FUN108-109-MDM387-388**; com par de halógenas H8 = **FUN108-109-MDM387-388-LH8-P** (dono, 07/12; MULTIPARTS 22297458222 a 282,15 com 8%).
   - **FUN951-952 = par Fiat Strada 2020-2024 (nova Strada) com par de lâmpadas LED H8** (rascunho do dono, 09/12; SKU sem -M como o dono mandou). Compatibilidade do ML só 2021-2024: no catálogo a Strada 2020 é a geração antiga (README 198). Armazém 27379420338562352.
+  - **PFR22 = painel plafon LED 18W redondo de embutir** (bivolt, 6500K, 22 cm, corte 20 cm, 1,5 cm, com driver; venda por unidade) — linha nova de casa, não é farol (rascunho do dono, 10/12; README 200). ML na categoria Luminárias de Teto (título até 60, sem compatibilidade); Shopee na **100719 Casa e Decoração > Iluminação** (não mandar Fabricante/Modelo/Anatel nem INMETRO: são filhos de "Sem fio" e de "Cabos Elétricos = Sim"); TikTok na **893832 Iluminação interna**. Armazém 27379420339112346 **sem NCM** (o padrão de farol 85122011 não serve; o dono completa).
   - **SSS096VW = kit Gol / Parati / Saveiro / Voyage quadrado** (Gol 1987-1994, Parati 1987-1995, Saveiro 1987-1997, Voyage 1988-1994), encaixe H3, lente de policarbonato; 20 anúncios por loja (dono, 08/12; README 193).
   - Gol G4: par FUN205-206; kit **SSS013VW = botão tic tac**; **SSS011VW = botão modelo original**.
   - SSS414FD = botão modelo original e SSS405FD = botão tic tac (mesmo produto no armazém: SSS414FD baixa do SSS405FD).
@@ -188,3 +189,4 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 10. **Lâmpada H1 de brinde** (README 192, conferência loja a loja com o dono, sempre com foto): GERSON feita — os 8 pares FUN240-2 ficaram sem a lâmpada na descrição. Faltam os 4 kits da GERSON com foto de lâmpada errada (58211902861 sem lâmpada e lente de policarbonato na foto; 23799490109, 58261902859 e 58205987654 com lâmpada tipo H8/H11) e as outras lojas (ML 148, JhonJhon 16, SSS Shopee 16, MULTIPARTS 13, TikTok 15, Magalu 2).
 11. Pausado do dia: **Kit Fastback 2022-2025 Full Led** (MULTIPARTS 22197339259, sem SKU, 12 vendas; nada no armazém) — perguntado se ainda vende e qual SKU (07/12). O par HB20 foi resolvido (seção 7).
 12. **Robô de preços (10/12, README 67.15)**: (a) RESPONDIDA em 10/12 10h59: SSS432FD-MH8 fica 238 + 8% com 8% de desconto (seção 4); (b) kit SSS1306HY da Isadora: 699,88 (exceção acima) ou 799,88 (o mais comum na loja hoje; HOLD na lib); (c) SSS033HY-MH8/-XH8 269,88/299,88 e SSS907RN-MH8/-XH8 219,00/239,00 (preços do dono, em promoção até 31/12) x regra 269,00/289,00 e 199,99/219,99; (d) SSS204HD-XH8 a 269,88 na SS LIGHT (7 anúncios, abaixo do kit 335,74): conferir SKU/título.
+13. **PFR22 (painel plafon LED 18W, README 200)**: NCM, CEST e grupo de imposto do produto do armazém (ficou em branco; fornecedor e custo também).
