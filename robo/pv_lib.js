@@ -55,7 +55,7 @@ window.PV = (() => {
   // com ordem do dono e o desconto das lojas secundarias e da robo/px4_lib.js (REGRAS 4).
   const MAIN = new Set(['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']);
   // SKU com preco definido pelo dono que contradiz a regra +20/+40: o robo nunca grava, so reporta (motivo OWNER_PRICE)
-  const OWNER_SKU = { 'SSS432FD-MH8': 'rascunho do dono 238,00 + 8% = 257,04 (README 199); a regra Led daria kit + 20 - dono decide (10/12/2026)' };
+  const OWNER_SKU = { 'SSS432FD-MH8': 'preco do dono confirmado em 10/12: 238,00 + 8% = 257,04 com 8% de desconto (README 199 e 67.15) - o robo nao mexe' };
   const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88' };
   // deteccao automatica de SKU com 2 blocos de preco: 3+ anuncios base fora do preco modal e pelo menos 10% do total
   const MULTI_MIN_N = 3, MULTI_MIN_SHARE = 0.10;
