@@ -9,6 +9,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 tsv_path, out_path = sys.argv[1], sys.argv[2]
+extra = json.load(open(sys.argv[3], encoding='utf-8')) if len(sys.argv) > 3 else {}
 
 sections = OrderedDict()
 cur = None
@@ -39,9 +40,10 @@ REASON = {
     'SP_PROMO': 'Shopee em promoção: fica como está (decisão de 22/10/2026)',
     'TK_REVIEW': 'TikTok em revisão: refazer depois de aprovado',
     'TK_PROMO': 'TikTok em promoção: fica como está até a campanha acabar',
-    'TARGET': 'Preço-alvo do kit definido pelo dono (o robô grava quando o anúncio sair da promoção)',
+    'TARGET': 'Preço-alvo do kit definido pelo dono (FUN100-101 78,88; SSS905RN 139,99): o robô grava quando o anúncio sair da promoção',
     'MULTI_BLOCK': 'SKU em veículos diferentes (2 blocos de preço): conferir à mão, o preço modal não serve de base',
-    'HOLD': 'Aguardando decisão do dono (kit da Isadora ML a 699,88 contra 887,00 nas outras lojas, pendência 67.6)',
+    'HOLD': 'Aguardando decisão do dono (SSS408FD-MHB4 a 178,36 x regra 138,88; Isadora SSS1306HY: exceção 699,88 no REGRAS x kit 799,88 na loja hoje)',
+    'OWNER_PRICE': 'Preço do dono no anúncio novo de hoje (rascunho 238,00 + 8% = 257,04, README 199): a regra Led +20 daria 234,79. O robô não mexe: você decide qual vale',
     'BIG_CHANGE': 'Mudança acima de 25%: quase sempre é SKU errado no anúncio (ex.: "Par" com SKU de kit). Conferir SKU/título antes de mexer',
 }
 STORES = ['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']
@@ -99,23 +101,32 @@ def title(ws, text, sub):
 # ---------------------------------------------------------------- Anuncios novos
 ws_new = wb.active
 ws_new.title = 'Anuncios novos 24h'
-title(ws_new, 'Anúncios criados nas últimas 24 horas', f'Todas as 6 lojas (ML, Shopee, TikTok), qualquer estado. Leitura em {data_str} (horário de São Paulo).')
-new_rows = []
-for r in sections['NEW24']['rows']:
-    shop, pl, sku, price, created, status, item, _id, qty, ttl = r
-    new_rows.append([shop, PL.get(pl, pl), sku, num(price), created[:19].replace('T', ' '), status, item, num(qty), ttl])
-wrap_cols['Anuncios novos 24h'] = (9,)
-if new_rows:
+if 'NEW24G' in sections:
+    title(ws_new, 'Anúncios criados nas últimas 24 horas', f'Todas as lojas de ML, Shopee e TikTok (as 6 principais + BELLIPARTS, GERSON e MULTIPARTS), qualquer estado, agrupado por loja + SKU + preço + estado. Leitura em {data_str} (horário de São Paulo).')
+    new_rows = []
+    for r in sections['NEW24G']['rows']:
+        shop, pl, sku, price, st, n, c0, c1, ttl = (r + [''] * 9)[:9]
+        new_rows.append([shop, PL.get(pl, pl), sku, num(price), st, int(n), c0.replace('T', ' '), c1.replace('T', ' '), ttl])
+    wrap_cols['Anuncios novos 24h'] = (9,)
+    write_table(ws_new, 4, ['Loja', 'Plataforma', 'SKU', 'Preço', 'Estado', 'Qtd anúncios', 'Primeiro criado (SP)', 'Último criado (SP)', 'Título (exemplo)'], new_rows,
+                [18, 14, 22, 12, 13, 11, 18, 18, 64], money_cols=(4,))
+    n_new_total = sum(int(r[5]) for r in sections['NEW24G']['rows'])
+else:
+    title(ws_new, 'Anúncios criados nas últimas 24 horas', f'Todas as 6 lojas (ML, Shopee, TikTok), qualquer estado. Leitura em {data_str} (horário de São Paulo).')
+    new_rows = []
+    for r in sections['NEW24']['rows']:
+        shop, pl, sku, price, created, status, item, _id, qty, ttl = r
+        new_rows.append([shop, PL.get(pl, pl), sku, num(price), created[:19].replace('T', ' '), status, item, num(qty), ttl])
+    wrap_cols['Anuncios novos 24h'] = (9,)
     write_table(ws_new, 4, ['Loja', 'Plataforma', 'SKU', 'Preço', 'Criado em (UTC)', 'Estado', 'ID na plataforma', 'Estoque', 'Título'], new_rows,
                 [18, 14, 22, 12, 20, 12, 18, 9, 70], money_cols=(4,))
-else:
-    write_table(ws_new, 4, ['Loja', 'Plataforma', 'SKU', 'Preço', 'Criado em (UTC)', 'Estado', 'ID na plataforma', 'Estoque', 'Título'], [],
-                [18, 14, 22, 12, 20, 12, 18, 9, 70])
+    n_new_total = len(new_rows)
+if not new_rows:
     lc = meta.get('lastCreated') or {}
     lc_txt = ''
     if lc.get('date'):
         d = lc['date']; lc_txt = f" Os anúncios mais recentes são de {d[8:10]}/{d[5:7]}/{d[0:4]} ({lc.get('n', 0)} anúncios)."
-    ws_new['A5'] = 'Nenhum anúncio foi criado nas últimas 24 horas em nenhuma das 6 lojas.' + lc_txt
+    ws_new['A5'] = 'Nenhum anúncio foi criado nas últimas 24 horas.' + lc_txt
     ws_new['A5'].font = BOLD
     ws_new.merge_cells('A5:I5')
 
@@ -138,7 +149,7 @@ for i in range(5, end + 1):
 # ---------------------------------------------------------------- Fora da regra
 ws_div = wb.create_sheet('Fora da regra')
 title(ws_div, 'Anúncios Led/Xenon com preço fora da regra que o robô NÃO conseguiu corrigir',
-      'Agrupado por loja e SKU. Preço do kit = preço modal dos anúncios ativos do SKU base na mesma loja (ou preço-alvo do dono: FUN100-101 54,99 e SSS905RN 139,99). Preço certo = kit + 20 (Led) ou kit + 40 (Xenon).')
+      'Agrupado por loja, SKU e motivo. Preço do kit = preço modal dos anúncios ativos do SKU base na mesma loja (ou preço-alvo do dono: FUN100-101 78,88 com Led 88,88; SSS905RN 139,99). Preço certo = kit + 20 (Led) ou kit + 40 (Xenon). Só as 6 lojas principais.')
 div_rows = []
 for r in sections['DIVERG_G']['rows']:
     shop, pl, sku, base, line, bp, bn, bt, exp, n, fix, cur, reason, items = r
@@ -152,7 +163,7 @@ for i in range(5, end + 1):
 # ---------------------------------------------------------------- Variacoes faltantes
 ws_mis = wb.create_sheet('Variacoes faltantes')
 title(ws_mis, 'Kits de farol de milha sem a versão Led (-M) e/ou Xenon (-X) na loja',
-      'Só SKUs de farol de milha (SSS/FUN/GRX/GR) com kit ativo na loja. Encaixe: da própria loja; senão de outra loja; senão H8 (padrão da casa) — confirmar na descrição antes de criar o SKU.')
+      'Só SKUs de farol de milha (SSS/FUN/GRX/GR) com kit ativo na loja (6 lojas principais). Encaixe: tabela do robô (dono/pesquisa); senão a variação da própria loja; senão de outra loja; sem encaixe = pesquisar antes de criar. Led/Xenon novos: a capa é sua, o Claude só replica (REGRAS 2).')
 mis_rows = []
 for r in sections['MISSING']['rows']:
     r = (r + [''] * 15)[:15]
@@ -233,15 +244,25 @@ for i, r in enumerate(pr_sum, r0 + 1):
         ws_pr.cell(row=i, column=4).fill = BAD_FILL
 r1 = r0 + len(pr_sum) + 2
 ws_pr.cell(row=r1, column=1, value=f'Anúncios acima de {max_pct}% (agrupados por loja, SKU, preço e promoção)').font = BOLD
+EXC = extra.get('promo_exc', {})
 pr_rows = []
 for r in pr_over:
     r = (r + [''] * 12)[:12]
     shop, pl, sku, price, sale, pct, pname, pend, n, items, ttl, _ = r
-    pr_rows.append([shop, PL.get(pl, pl), sku, num(price), num(sale), num(pct), pname, pend, int(n) if n else 0, ttl, items])
-wrap_cols['Promocoes acima de 8%'] = (10, 11)
-write_table(ws_pr, r1 + 1, ['Loja', 'Plataforma', 'SKU', 'Preço', 'Preço promocional', 'Desconto %', 'Promoção', 'Termina em', 'Qtd anúncios', 'Título', 'IDs dos anúncios'],
-            pr_rows, [16, 13, 20, 12, 14, 11, 18, 12, 10, 50, 40], money_cols=(4, 5))
+    pr_rows.append([shop, PL.get(pl, pl), sku, num(price), num(sale), num(pct), pname, pend, int(n) if n else 0, EXC.get(sku.split('-M')[0].split('-X')[0], ''), ttl, items])
+wrap_cols['Promocoes acima de 8%'] = (10, 11, 12)
+write_table(ws_pr, r1 + 1, ['Loja', 'Plataforma', 'SKU', 'Preço', 'Preço promocional', 'Desconto %', 'Promoção', 'Termina em', 'Qtd anúncios', 'Exceção sua (REGRAS 4)?', 'Título', 'IDs dos anúncios'],
+            pr_rows, [16, 13, 20, 12, 14, 11, 18, 12, 10, 30, 46, 40], money_cols=(4, 5))
 ws_pr.freeze_panes = None
+
+# ---------------------------------------------------------------- Lojas secundarias (px4)
+if 'PX4' in sections:
+    ws_px = wb.create_sheet('Lojas secundarias')
+    title(ws_px, 'Lojas secundárias: MULTIPARTS, GERSON, BELLIPARTS e Magalu (regra de 05/12: preço cheio fica, o desconto leva ao final da SSS Shopee)',
+          'Leitura pela robo/px4_lib.js. Hoje só leitura: nada foi aplicado nessas lojas.')
+    ws_px.column_dimensions['A'].width = 120
+    for i, r in enumerate(sections['PX4']['rows'], 4):
+        c = ws_px.cell(row=i, column=1, value=r[0]); c.font = BOLD if not r[0].startswith(('BELLIPARTS |', 'GERSON |', 'MULTIPARTS |', 'Magalu |', 'GERSON ', 'MULTIPARTS ', 'Magalu ', 'SSS', 'FUN', 'MDM')) else BODY
 
 # ---------------------------------------------------------------- Resumo (primeira aba)
 ws = wb.create_sheet('Resumo', 0)
@@ -259,7 +280,7 @@ for j in (1, 2, 3):
 kpis = [
     ('Anúncios lidos (ativos + revisão + pausados no ML; ativos Shopee; todos TikTok)', summary['total'], 'leitura API'),
     ('Anúncios ativos', summary['active'], 'leitura API'),
-    ('Anúncios criados nas últimas 24 horas', "=COUNTA('Anuncios novos 24h'!C:C)-1", 'aba Anuncios novos 24h'),
+    ('Anúncios criados nas últimas 24 horas (todas as lojas)', ("=SUM('Anuncios novos 24h'!F:F)" if 'NEW24G' in sections else "=COUNTA('Anuncios novos 24h'!C:C)-1"), 'aba Anuncios novos 24h'),
     ('Preços corrigidos hoje e confirmados no marketplace', "=COUNTIF('Precos corrigidos'!G:G,\"Confirmado\")", 'aba Precos corrigidos'),
     ('Correções revertidas no mesmo dia', "=COUNTIF('Precos corrigidos'!G:G,\"Revertido\")", 'aba Precos corrigidos'),
     ('Anúncios fora da regra que o robô não pode corrigir', "=SUM('Fora da regra'!I:I)", 'aba Fora da regra'),
@@ -268,7 +289,8 @@ kpis = [
     ('   … em promoção no TikTok', "=SUMIF('Fora da regra'!K:K,\"TikTok em promoção*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('   … SKU em veículos diferentes (2 blocos de preço): conferir à mão', "=SUMIF('Fora da regra'!K:K,\"SKU em veículos*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('   … mudança acima de 25% (conferir SKU/título do anúncio)', "=SUMIF('Fora da regra'!K:K,\"Mudança acima*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
-    ('   … aguardando decisão sua (Isadora ML SSS1306HY)', "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    ('   … aguardando decisão sua (SSS408FD-MHB4 e Isadora SSS1306HY)', "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    ('   … preço seu no anúncio novo de hoje (SSS432FD-MH8 a 257,04)', "=SUMIF('Fora da regra'!K:K,\"Preço do dono*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('Anúncios em promoção com desconto acima de 8%', f"=SUM('Promocoes acima de 8%'!D5:D{4 + max(len(pr_sum), 1)})", 'aba Promocoes acima de 8%'),
     ('Kits sem Led e/ou Xenon na loja (pares loja × SKU)', "=COUNTA('Variacoes faltantes'!C:C)-1", 'aba Variacoes faltantes'),
     ('   … faltando Led E Xenon', "=COUNTIF('Variacoes faltantes'!H:H,\"Led e Xenon\")", 'aba Variacoes faltantes'),
@@ -320,11 +342,11 @@ n_multi = sum(int(r[9]) for r in div if r[12] == 'MULTI_BLOCK')
 n_other = sum(int(r[9]) for r in div if r[12] not in ('ML_PROMO', 'SP_PROMO', 'MULTI_BLOCK'))
 lc = meta.get('lastCreated') or {}
 lc_txt = f" (os últimos criados são de {lc['date'][8:10]}/{lc['date'][5:7]}/{lc['date'][0:4]}, {lc.get('n', 0)} anúncios)" if lc.get('date') else ''
-n_new = len(sections['NEW24']['rows'])
+n_new = n_new_total
 
 row += 2
 ws.cell(row=row, column=1, value=f'O que o robô fez hoje ({ts.strftime("%d/%m/%Y")})').font = TITLE_FONT
-notes = [f'Leu {summary["total"]} anúncios das 6 lojas pela API interna do UpSeller (sem abrir tela) e agrupou por loja e SKU base.']
+notes = list(extra.get('notes_first', [])) + [f'Leu {summary["total"]} anúncios das 6 lojas pela API interna do UpSeller (sem abrir tela), depois de sincronizar todas com os marketplaces, e agrupou por loja e SKU base.']
 notes.append(f'Corrigiu {len(fix_ok)} anúncios e confirmou cada um relendo o marketplace: {fix_txt}.' if fix_ok else 'Nenhum preço Led/Xenon precisou de correção automática hoje.')
 if fix_rev:
     notes.append(f'{len(fix_rev)} correções foram DESFEITAS no mesmo dia (ver observação na aba Precos corrigidos).')
@@ -345,7 +367,10 @@ if n_big:
     big_skus = sorted(set(f'{r[2]} a {fmt(r[11].split(" ")[0].split("x")[0])} ({r[0]})' for r in div if r[12] == 'BIG_CHANGE'))
     notes.append(f'{n_big} anúncios com mudança de preço acima de 25% NÃO foram tocados: quase sempre é SKU errado no anúncio ({"; ".join(big_skus[:6])}{"…" if len(big_skus) > 6 else ""}). Conferir o SKU/título e avisar o robô.')
 if n_hold:
-    notes.append(f'{n_hold} anúncios esperam sua decisão (Isadora ML: kit SSS1306HY a 699,88 contra 887,00 nas outras lojas).')
+    notes.append(f'{n_hold} anúncios fora de promoção esperam sua decisão (Isadora ML SSS1306HY: exceção de 699,88 no REGRAS x kit a 799,88 na loja hoje).')
+n_owner = sum(int(r[9]) for r in div if r[12] == 'OWNER_PRICE')
+if n_owner:
+    notes.append(f'{n_owner} anúncios SSS432FD-MH8 criados hoje fora de promoção ficaram como estão: 257,04 é o seu rascunho (238,00) + 8%, e a regra Led +20 daria 234,79. Diga qual vale.')
 pr_total_over = sum(int(r[3]) for r in pr_sum)
 pr_total = sum(int(r[2]) for r in pr_sum)
 if pr_total:
@@ -353,15 +378,16 @@ if pr_total:
 else:
     notes.append('Promoções (depois do sync): nenhum anúncio em promoção nas 6 lojas.')
 notes.append((f'{n_new} anúncio criado nas últimas 24 horas (aba Anuncios novos 24h).' if n_new == 1 else f'{n_new} anúncios criados nas últimas 24 horas (aba Anuncios novos 24h).') if n_new else 'Nenhum anúncio novo nas últimas 24 horas' + lc_txt + '.')
+notes += extra.get('notes_last', [])
 for n in notes:
     row += 1
     c = ws.cell(row=row, column=1, value='• ' + n); c.font = BODY; c.alignment = Alignment(wrap_text=True, vertical='top')
     ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=8)
-    ws.row_dimensions[row].height = 32
+    ws.row_dimensions[row].height = 32 if len(n) < 160 else 48
 
 row += 2
 ws.cell(row=row, column=1, value='Decisões que precisam de você').font = TITLE_FONT
-decisions = []
+decisions = list(extra.get('decisions_first', []))
 if n_ml_promo:
     skus_ml = sorted(set(r[2] for r in div if r[12] == 'ML_PROMO'))
     decisions.append(f'Mercado Livre em promoção ({n_ml_promo} anúncios: {", ".join(skus_ml[:8])}{"…" if len(skus_ml) > 8 else ""}): ficam como estão até a campanha acabar (decisão de 03/11). O robô corrige sozinho no dia seguinte ao fim da promoção.')
@@ -373,6 +399,7 @@ fixed_multi = sorted(set(r[2] for r in sections['MULTIBLOCK']['rows'] if r[5] ==
 if fixed_multi:
     decisions.append(f'SKU em veículos diferentes ({", ".join(fixed_multi)}): separar em dois SKUs para o robô voltar a controlar as versões Led/Xenon.')
 decisions.append(f'Variações faltantes: {len(sections["MISSING"]["rows"])} pares loja × SKU (aba própria). Os SKUs sugeridos já saem com encaixe e preço.')
+decisions += extra.get('decisions_last', [])
 for n in decisions:
     row += 1
     c = ws.cell(row=row, column=1, value='• ' + n); c.font = BODY; c.alignment = Alignment(wrap_text=True, vertical='top')

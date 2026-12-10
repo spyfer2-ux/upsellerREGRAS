@@ -3,6 +3,9 @@
 //      PV.applyFixesBg() (esperar PV.applyStatus().finished); await PV.syncFixed(); (20 s) await PV.pullAll(); PV.verifyFixes(); PV.analyze(); PV.dump(PV.tsv())
 // 03/11/2026: o cache do UpSeller pode estar DEFASADO em relacao ao marketplace (MLB5348074037 mostrava 54,99 e o ML tinha 118,88):
 // sincronizar (sync) TODAS as lojas antes de ler. 1.712 anuncios do ML em lotes de 100 = 28 s.
+// 10/12/2026: ~19 mil anuncios com BELLIPARTS/GERSON/MULTIPARTS -> leitura ate 60 paginas, so as 6 lojas principais entram na regra (MAIN),
+// leitura guardada em memoria (window.__PV_RAWM; o localStorage estoura a cota), anuncios novos 24 h de TODAS as lojas (window.__PV_ALL),
+// OWNER_SKU (preco do dono que contradiz a regra: so relatorio) e export compacto PV.ctsv() + PV.hash() (README 67.15).
 window.PV = (() => {
   const form = o => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   // ids com 16+ digitos perdem precisao no JSON.parse: viram string antes de parsear
@@ -44,8 +47,15 @@ window.PV = (() => {
   // loja|SKU base em espera de decisao do dono: o robo nao mexe (67.6). 03/11: Isadora|SSS1306HY decidido (kit fica 699,88).
   // 01/12/2026: SSS441FD-MHB4 virou SSS408FD-MHB4 (README 167) - preco em espera ate o dono decidir.
   const HOLD_408 = 'SSS408FD-MHB4 (era SSS441FD-MHB4, Ecosport) esta a 178,36 e a regra Led daria 138,88: dono decide (01/12/2026)';
-  const HOLD = { 'SS LIGHT|SSS408FD': HOLD_408, 'Isadora ML|SSS408FD': HOLD_408, 'SSS Shopee|SSS408FD': HOLD_408, 'JhonJhon Parts|SSS408FD': HOLD_408, 'SSS LIGHT TIKTOK|SSS408FD': HOLD_408, 'ISA TIK TOK|SSS408FD': HOLD_408 };
+  // 10/12/2026: Isadora SSS1306HY - o REGRAS 4 tem a excecao do kit a 699,88, mas o kit mais comum na loja passou a 799,88 (dono decide)
+  const HOLD_1306 = 'Isadora SSS1306HY: excecao 699,88 no REGRAS 4 x kit 799,88 mais comum na loja (10/12/2026) - dono decide';
+  const HOLD = { 'Isadora ML|SSS1306HY': HOLD_1306, 'SS LIGHT|SSS408FD': HOLD_408, 'Isadora ML|SSS408FD': HOLD_408, 'SSS Shopee|SSS408FD': HOLD_408, 'JhonJhon Parts|SSS408FD': HOLD_408, 'SSS LIGHT TIKTOK|SSS408FD': HOLD_408, 'ISA TIK TOK|SSS408FD': HOLD_408 };
   // kit com preco diferente entre lojas DE PROPOSITO (dono): nao entra na aba "Kit preco entre lojas" nem nas decisoes
+  // 10/12/2026: lojas em que o robo aplica a regra de preco (REGRAS 10). BELLIPARTS, GERSON e MULTIPARTS ficam de fora: preco cheio so muda
+  // com ordem do dono e o desconto das lojas secundarias e da robo/px4_lib.js (REGRAS 4).
+  const MAIN = new Set(['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']);
+  // SKU com preco definido pelo dono que contradiz a regra +20/+40: o robo nunca grava, so reporta (motivo OWNER_PRICE)
+  const OWNER_SKU = { 'SSS432FD-MH8': 'rascunho do dono 238,00 + 8% = 257,04 (README 199); a regra Led daria kit + 20 - dono decide (10/12/2026)' };
   const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88' };
   // deteccao automatica de SKU com 2 blocos de preco: 3+ anuncios base fora do preco modal e pelo menos 10% do total
   const MULTI_MIN_N = 3, MULTI_MIN_SHARE = 0.10;
@@ -77,7 +87,7 @@ window.PV = (() => {
   async function pullML() {
     const out = [];
     for (const st of ['active', 'under_review', 'paused']) {
-      for (let p = 1; p <= 20; p++) {
+      for (let p = 1; p <= 60; p++) {
         const d = await post('/api/mercado/user-product/index', { dataType: 2, hasCatalogProduct: 0, state: 'online', productState: st, sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 });
         if (d.code !== 0) throw new Error('ML ' + st + ' p' + p + ': ' + JSON.stringify(d).slice(0, 200));
         // promocao ativa no ML = discountPrice menor que o preco, ou pricePromotionId de campanha que ainda nao terminou (priceInfoVo.endDate):
@@ -92,7 +102,7 @@ window.PV = (() => {
   }
   async function pullShopee() {
     const out = [];
-    for (let p = 1; p <= 20; p++) {
+    for (let p = 1; p <= 60; p++) {
       const d = await post('/api/shopee/product/index', { productState: 'NORMAL', state: 'online', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 });
       if (d.code !== 0) throw new Error('Shopee p' + p + ': ' + JSON.stringify(d).slice(0, 200));
       for (const it of d.data.list) out.push({ pl: 'SP', shop: it.shopName, sku: (it.itemSku || '').trim(), price: it.price, sale: it.salePrice, promo: it.isPromotion === 1, id: String(it.idStr || it.id), item: String(it.itemId), title: it.name, created: it.platformCreateTime || it.createTime, upCreated: it.createTime, status: it.productStatus, active: it.productStatus === 'NORMAL', qty: it.stock });
@@ -102,7 +112,7 @@ window.PV = (() => {
   }
   async function pullTikTok() {
     const out = [];
-    for (let p = 1; p <= 20; p++) {
+    for (let p = 1; p <= 60; p++) {
       const d = await post('/api/tiktok/product/index', { state: 'online', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 });
       if (d.code !== 0) throw new Error('TikTok p' + p + ': ' + JSON.stringify(d).slice(0, 200));
       for (const it of d.data.list) out.push({ pl: 'TK', shop: it.shopName, sku: (it.itemSku || '').trim(), price: it.price, promo: it.joinPromotionFlag === 1, pmin: it.minPromotionPrice, act: it.activityId ? String(it.activityId) : '', id: String(it.idStr || it.id), item: String(it.itemId), title: it.itemTitle, created: it.platformCreateTime || it.createTime, upCreated: it.createTime, status: it.productStatus, active: it.productStatus === 'active', review: it.reviewStatus, qty: it.stock });
@@ -113,12 +123,12 @@ window.PV = (() => {
   async function pullAll() {
     const t0 = Date.now();
     const ml = await pullML(); const sp = await pullShopee(); const tk = await pullTikTok();
-    const all = [...ml, ...sp, ...tk];
-    localStorage.__PV_RAW = JSON.stringify(all);
+    const every = [...ml, ...sp, ...tk]; window.__PV_ALL = every;
+    const all = every.filter(r => MAIN.has(r.shop)); window.__PV_RAWM = all;
     localStorage.__PV_RAW_TS = new Date().toISOString();
-    return { ml: ml.length, sp: sp.length, tk: tk.length, total: all.length, ms: Date.now() - t0 };
+    return { ml: ml.length, sp: sp.length, tk: tk.length, every: every.length, total: all.length, ms: Date.now() - t0 };
   }
-  function raw() { return JSON.parse(localStorage.__PV_RAW || '[]'); }
+  function raw() { return window.__PV_RAWM || []; }
 
   // SINCRONIZA TODAS AS LOJAS com o marketplace ANTES de ler (cache do UpSeller pode estar defasado, 03/11/2026).
   // Roda em segundo plano (chamada de JS acima de ~30 s derruba a extensao): PV.syncAllBg(); depois PV.syncStatus() ate finished,
@@ -285,6 +295,14 @@ window.PV = (() => {
       const vals = [...new Set(Object.values(byShop))];
       if (vals.length > 1 && !CROSS_OK[base]) res.crossStore.push({ base, prices: byShop });
     }
+    // preco do dono (OWNER_SKU): nunca grava
+    for (const d of res.diverg) if (d.fixable && OWNER_SKU[d.sku]) { d.fixable = false; d.reason = 'OWNER_PRICE'; }
+    // anuncios novos 24 h: todas as lojas lidas (as 6 principais + secundarias)
+    if (window.__PV_ALL) {
+      res.new24 = [];
+      for (const r of window.__PV_ALL) { const t = Date.parse(r.created || ''); const t2 = Date.parse(r.upCreated || ''); if ((t && t >= since) || (t2 && t2 >= since)) res.new24.push({ shop: r.shop, pl: r.pl, sku: r.sku, title: r.title, price: r.price, created: r.created, status: r.status, id: r.id, item: r.item, qty: r.qty }); }
+      res.new24.sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+    }
     res.diverg.sort((a, b) => a.shop.localeCompare(b.shop) || a.sku.localeCompare(b.sku));
     res.missing.sort((a, b) => a.shop.localeCompare(b.shop) || a.base.localeCompare(b.base));
     res.summary = { total: all.length, active: all.filter(r => r.active).length, new24: res.new24.length, diverg: res.diverg.length, divergFixable: res.diverg.filter(d => d.fixable).length, missing: res.missing.length, varNoBase: res.varNoBase.length, crossStore: res.crossStore.length, notKit: res.notKit.length, multiBlock: res.multiBlock.length };
@@ -429,5 +447,38 @@ window.PV = (() => {
     for (const o of Object.values(pg)) L.push(['P', o.shop, o.pl, o.sku, o.price, o.sale, o.pct, o.pname, o.pend, o.n, o.items.join(' '), (o.title || '').slice(0, 70)].map(esc).join('\t'));
     return L.join('\n');
   }
-  return { post, postJson, get, pullAll, pullML, pullShopee, pullTikTok, raw, classify, modal, isKit, analyze, setPrice, setSku, applyFixes, applyFixesBg, applyStatus, syncIds, syncFixed, verifyFixes, syncAllBg, syncStatus, promoAudit, dump, tsv, RE_MX, RE_L, ADD, EXCL_PRICE, TARGET_KIT, MAX_DISCOUNT_PCT, MAX_AUTO_CHANGE_PCT, HOLD, CROSS_OK, KIT_PREFIX, NOT_KIT, LED_FABRICA, ENCAIXE, ENCAIXE_CONFIRMAR };
+  // EXPORT COMPACTO (10/12/2026): lojas em sigla, campos com ¦, ids cortados em 6, anuncios novos agrupados por loja+SKU+preco+estado.
+  // A sessao le com get_page_text (PV.dump(PV.ctsv())), transcreve, confere com PV.hash() e converte com robo/compact_to_tsv.py.
+  function ctsv() {
+    const SC = { 'SS LIGHT': 'SSL', 'Isadora ML': 'ISA', 'SSS Shopee': 'SSS', 'JhonJhon Parts': 'JJ', 'SSS LIGHT TIKTOK': 'STK', 'ISA TIK TOK': 'ITK', 'BELLIPARTS': 'BEL', 'GERSON': 'GER', 'MULTIPARTS': 'MP' };
+    const sc = s => SC[s] || s; const E = s => String(s == null ? '' : s).replace(/[¦\n\r\t]+/g, ' ');
+    const r = JSON.parse(localStorage.__PV_RESULT || '{}'); const log = JSON.parse(localStorage.__PV_FIXLOG || '[]'); const pr = JSON.parse(localStorage.__PV_PROMO || '{}');
+    const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : (s || '');
+    const cap = (a, k) => a.length > k ? a.slice(0, k).join(' ') + ' +' + (a.length - k) : a.join(' ');
+    const L = ['#META¦' + JSON.stringify({ ts: r.ts, pulledAt: r.pulledAt, summary: r.summary, counts: r.counts, lastCreated: r.lastCreated || null })];
+    const g = {}; for (const d of r.diverg || []) { const c = rc(d.reason); const k = d.shop + '|' + d.sku + '|' + c; const o = g[k] = g[k] || { shop: d.shop, sku: d.sku, base: d.base, line: d.line, bp: d.basePrice, bn: d.baseN, bt: d.baseTotal, exp: d.expected, n: 0, fix: 0, cur: {}, rc: c, items: [] }; o.n++; if (d.fixable) o.fix++; o.cur[d.current] = (o.cur[d.current] || 0) + 1; o.items.push(d.item); }
+    for (const o of Object.values(g)) L.push(['G', sc(o.shop), o.sku, o.base, o.line, o.bp, o.bn, o.bt, o.exp, o.n, o.fix, Object.entries(o.cur).map(([p, n]) => p + 'x' + n).join(' '), o.rc, cap(o.items, 6)].map(E).join('¦'));
+    const T = {}; for (const m of r.missing || []) { if (!T[m.base]) T[m.base] = (m.title || '').slice(0, 60); const en = m.encNote === 'tabela' ? 't' : m.encNote === 'variacao desta loja' ? 'v' : m.encNote === 'de outra loja' ? 'o' : /^encaixe nao conhecido/.test(m.encNote || '') ? 'p' : m.encNote; L.push(['M', sc(m.shop), m.base, m.basePrice, m.nBase, m.has, m.missing, m.enc, en].map(E).join('¦')); }
+    for (const [b, t] of Object.entries(T)) L.push(['T', b, t].map(E).join('¦'));
+    for (const v of r.varNoBase || []) L.push(['V', sc(v.shop), v.base, v.skus, v.n, v.prices].map(E).join('¦'));
+    for (const m of r.multiBlock || []) L.push(['B', sc(m.shop), m.base, m.blocks, m.nVar, m.listed === 'detectado' ? 'd' : m.listed].map(E).join('¦'));
+    for (const c of r.crossStore || []) { const p = {}; for (const [s, v] of Object.entries(c.prices)) p[sc(s)] = v; L.push(['C', c.base, JSON.stringify(p)].join('¦')); }
+    for (const n of r.notKit || []) L.push(['N', n.base, (n.title || '').slice(0, 50), n.why === 'prefixo fora do padrao de kit' ? 'pf' : n.why].map(E).join('¦'));
+    for (const l of log) L.push(['F', sc(l.shop), l.sku, l.from, l.to, l.code, l.ts, l.now, l.ok ? 1 : 0, l.id].map(E).join('¦'));
+    const w = {}; for (const x of r.new24 || []) { const k = x.shop + '|' + x.sku + '|' + x.price + '|' + x.status; const o = w[k] = w[k] || { shop: x.shop, pl: x.pl, sku: x.sku, price: x.price, st: x.status, n: 0, c0: x.created || '', c1: x.created || '', t: x.title }; o.n++; if ((x.created || '') < o.c0) o.c0 = x.created; if ((x.created || '') > o.c1) o.c1 = x.created; }
+    for (const o of Object.values(w)) L.push(['W', sc(o.shop), o.pl, o.sku, o.price, o.st, o.n, String(o.c0).slice(0, 16), String(o.c1).slice(0, 16), (o.t || '').slice(0, 60)].map(E).join('¦'));
+    for (const [s, v] of Object.entries(pr.summary || {})) L.push(['S', sc(s), v.pl, v.promo, v.over, v.upto, v.semPreco].map(E).join('¦'));
+    const pg = {}; for (const p of pr.rows || []) { const k = [p.shop, p.sku, p.price, p.sale, p.pname].join('|'); const o = pg[k] = pg[k] || { shop: p.shop, pl: p.pl, sku: p.sku, price: p.price, sale: p.sale, pct: p.pct, pname: p.pname, pend: p.pend, n: 0, items: [], t: p.title }; o.n++; o.items.push(p.item); }
+    for (const o of Object.values(pg)) L.push(['P', sc(o.shop), o.sku, o.price, o.sale, o.pct, o.pname, o.pend, o.n, cap(o.items, 4), (o.t || '').slice(0, 50)].map(E).join('¦'));
+    return L.join('\n');
+  }
+  // confere a transcricao: FNV-1a 32 bits por secao, linhas sem espaco no fim (o get_page_text pode cortar espaco final e duplo)
+  function hash(txt) {
+    const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
+    const lines = txt.split('\n').map(l => l.replace(/\s+$/, '')); const sec = {};
+    for (const l of lines) { const k = l.startsWith('#') ? 'H' : l.split('¦')[0]; (sec[k] = sec[k] || []).push(l); }
+    const out = { all: fnv(lines.join('\n')), n: lines.length }; for (const [k, v] of Object.entries(sec)) out[k] = v.length + ':' + fnv(v.join('\n'));
+    return out;
+  }
+  return { post, postJson, get, pullAll, pullML, pullShopee, pullTikTok, raw, classify, modal, isKit, analyze, setPrice, setSku, applyFixes, applyFixesBg, applyStatus, syncIds, syncFixed, verifyFixes, syncAllBg, syncStatus, promoAudit, dump, tsv, ctsv, hash, MAIN, OWNER_SKU, RE_MX, RE_L, ADD, EXCL_PRICE, TARGET_KIT, MAX_DISCOUNT_PCT, MAX_AUTO_CHANGE_PCT, HOLD, CROSS_OK, KIT_PREFIX, NOT_KIT, LED_FABRICA, ENCAIXE, ENCAIXE_CONFIRMAR };
 })();
