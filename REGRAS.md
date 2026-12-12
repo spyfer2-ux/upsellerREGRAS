@@ -135,7 +135,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 
 ## 8. Pausados por ordem do dono (não reativar, não replicar, não criar)
 
-SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **SSS014VW e variações (07/12: "pause todos os SSS014VW e suas variações")** · **SSS713CV e SSS714CV e variações (09/12: "PAUSE 713CV E TODAS SUAS VARIAÇÕES" / "PAUSE 714CV E TODAS SUAS VARIAÇÕES"; README 195)** · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4.
+SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **SSS014VW e variações (07/12: "pause todos os SSS014VW e suas variações")** · **SSS713CV e SSS714CV e variações (09/12: "PAUSE 713CV E TODAS SUAS VARIAÇÕES" / "PAUSE 714CV E TODAS SUAS VARIAÇÕES"; README 195)** · **SSS1305HY (Creta DRL Full LED; 11/12: "Pause os SSS1305HY" / "Em todas as lojas"; pausado em 12/12; README 202)** · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4.
 
 Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 1996-1999** (MULTIPARTS 19999197793, sem SKU) — "Não tenho Kadett, deixa pausado" (06/12): o dono não tem o produto; não reativar, não replicar. **Kit Celta 1999-2006** (MULTIPARTS 23192843599, sem SKU) — "Não tenho celta 99 pode deixar pausado" (07/12). **Kit Fastback 2022-2025** (MULTIPARTS 22197339259, sem SKU, e o da GERSON 58205991259) — "fastback não tenho, deixa pausado" (11/12).
 
