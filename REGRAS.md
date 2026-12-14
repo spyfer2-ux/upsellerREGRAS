@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 14/12/2026, 16h10)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 14/12/2026, 17h25)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -139,7 +139,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 
 ## 8. Pausados por ordem do dono (não reativar, não replicar, não criar)
 
-SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **SSS014VW e variações (07/12: "pause todos os SSS014VW e suas variações")** · **SSS713CV e SSS714CV e variações (09/12: "PAUSE 713CV E TODAS SUAS VARIAÇÕES" / "PAUSE 714CV E TODAS SUAS VARIAÇÕES"; README 195)** · **SSS1305HY (Creta DRL Full LED; 11/12: "Pause os SSS1305HY" / "Em todas as lojas"; pausado em 12/12; README 202)** · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4.
+SSS707CV e variações · SSS044VW e versões · SSS101FT e variações (desde 02/12) · SSS218HD e variações (02/12) · SSS510TA e variações (03/12) · **SSS014VW e variações (07/12: "pause todos os SSS014VW e suas variações")** · **SSS714CV e variações (09/12: "PAUSE 714CV E TODAS SUAS VARIAÇÕES"; README 195)** · **SSS1305HY (Creta DRL Full LED; 11/12: "Pause os SSS1305HY" / "Em todas as lojas"; pausado em 12/12; README 202)** · **todos os -XHB4**. Liberados em 02/12: SSS710CV e SSS710CV-MHB4. **Liberados em 14/12: SSS713CV, SSS713CV-MH3 e SSS713CV-XH3** (dono: "DESPAUSE OS 713CV E TODAS AS VARIAÇÕES"; reativados os 349 da pausa de 09/12 em todas as lojas; README 210) — voltam ao normal nas rotinas (robô de preços, recriação).
 
 Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 1996-1999** (MULTIPARTS 19999197793, sem SKU) — "Não tenho Kadett, deixa pausado" (06/12): o dono não tem o produto; não reativar, não replicar. **Kit Celta 1999-2006** (MULTIPARTS 23192843599, sem SKU) — "Não tenho celta 99 pode deixar pausado" (07/12). **Kit Fastback 2022-2025** (MULTIPARTS 22197339259, sem SKU, e o da GERSON 58205991259) — "fastback não tenho, deixa pausado" (11/12).
 
@@ -176,6 +176,7 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 - Conferir sempre lendo o servidor depois de sincronizar (`code 0` não prova nada). Na Shopee, "done" do Editar em Massa também não prova: conferir pelo `platformUpdateTime` depois do sync (06/12: 218 de 315 não foram aplicados pela Shopee). A **lista de anúncios do UpSeller também não prova**: ela mostra a data local da gravação até o próximo sync (README 187.3). A aba criada pelo Claude some pouco depois que o turno termina: lote longo só anda com o turno vivo. Magalu: esperar ~12 h e sincronizar de novo antes de recriar (o sync marca "deleted" enquanto ela analisa).
 - IDs de 17 dígitos: usar `__G.post` / `G3.pj` (o `JSON.parse` arredonda).
 - GitHub: commit só pela página de upload, em aba própria; nunca dado de cliente no repo.
+- **Aba do Claude escondida = timers limitados a ~1 por minuto**: num lote longo, trocar o window.setTimeout por um timer em Web Worker (README 210.3).
 - **Claude in Chrome falhando** ("failed in the extension"): o comando muitas vezes roda mesmo assim. Rodar o lote como UM job na página (para no 1º erro) e ler o andamento pelo título da aba (document.title) com tabs_context, que não falha (README 209.3).
 - Libs no repo: `gerson/gerson_lib.js`, `G3_DAYLIB` (IndexedDB), `robo/recria_lib.js`, `robo/mpc_copia.js` (cópia entre lojas), `robo/pv_lib.js` (robô de preços), `gerson/mp_preco.js` (preço da MULTIPARTS), `robo/px4_lib.js` (preço das lojas secundárias), `robo/enc_fix.js` (corrige o encaixe de uma família de SKU em todas as lojas).
 

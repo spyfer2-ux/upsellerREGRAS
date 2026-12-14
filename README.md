@@ -2,6 +2,8 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**14/12/2026 17h25 - SECAO 210: SSS713CV E VARIACOES (-MH3, -XH3) REATIVADOS EM TODAS AS LOJAS (dono: "DESPAUSE OS 713CV E TODAS AS VARIACOES") - os 349 da pausa de 09/12: ML 199, Shopee 103, TikTok 42, Magalu 5; ML SS LIGHT e Isadora com 8% ate 31/12 (90 recriados); Shopee e TikTok continuavam nas promocoes; SSS714CV segue pausado; REGRAS 8, recria_lib e px4_lib sem o 713.**
+
 **14/12/2026 16h10 - SECAO 209: SSS727CV (KIT MONTANA 2011-2019) REPLICADO DO RASCUNHO DO DONO - 10 POR LOJA EM SS LIGHT, ISADORA, BELLIPARTS, SSS SHOPEE, JHONJHON, GERSON, MULTIPARTS E SSS LIGHT TIKTOK (80); rascunho 360,60 + 8% = 389,45 com 8% (358,29 ML / 358,30 Shopee / 8% TikTok; BELLIPARTS sem); compatibilidade 20 versoes; armazem 27379420343066316 (barras 682546987290) e mapa 80/80; conferido por sync. Claude in Chrome falhando ~80% dos comandos: job na pagina + andamento lido pelo titulo da aba (209.3).**
 
 **14/12/2026 13h55 - SECAO 208.5: DESCRICAO DOS 89 ANUNCIOS ANTIGOS DO SSS321NS TROCADA PELA FULL LED DOS NOVOS (dono: "Pode sim, pq esse e Full LED nao usa lampada") - ML 48, Shopee 40, TikTok 1; 89 de 89 conferidos por sync, titulo/preco/promocao sem mudanca.**
@@ -7941,3 +7943,22 @@ DONO (painel do Chrome): "SSS727CV esta em rascunhos pode replicar tmb para toda
 ## 209.4 CONFERIDO POR SYNC (16h05)
 - ML 30 ativos a 389,45 (SS LIGHT e Isadora 358,29 ate 31/12; BELLIPARTS sem desconto); Shopee 40 NORMAL 389,45 -> 358,30; TikTok 10 ativos na DEZEMBRO 2 com 8%; mapa 80/80; compatibilidade 30/30.
 - Rascunho do dono (SS LIGHT 27379423024697583) ficou como estava.
+
+# 210. 14/12/2026 (16H40 A 17H25): SSS713CV E VARIACOES (-MH3, -XH3) REATIVADOS EM TODAS AS LOJAS
+DONO (painel do Chrome): "DESPAUSE OS 713CV E TODAS AS VARIACOES". O SSS714CV (pausado junto em 09/12, README 195) CONTINUA PAUSADO: o dono falou so do 713.
+
+## 210.1 O QUE VOLTOU
+- Lista da pausa de 09/12 (IndexedDB FX_PAUSA_713_714_0912, rows {pl, shop, id, item, sku, st, price, t}), so SSS713CV*: 349 = ML 199 (SS LIGHT 68 = 28 / MH3 20 / XH3 20; Isadora 63 = 27/18/18; BELLIPARTS 68 = 28/20/20), Shopee 103 (SSS 26, JhonJhon 26, GERSON 26, MULTIPARTS 25), TikTok 42 (SSS LIGHT TIKTOK 24, ISA TIK TOK 18 - a ISA aceitou mesmo acima do limite), Magalu 5.
+- 1 SSS713CV da SSS LIGHT TIKTOK que JA estava inativo antes de 09/12 (fora da lista) ficou como estava.
+- Rotas da 195 com flag true: ML POST form /api/mercado/product/one-update-unlist {flag true, productId}; Shopee POST form /api/shopee/product/updateUnlist {flag true, ids} de 20 em 20; TikTok POST JSON /api/tiktok/product/one-update-unlist {flag true, productId}; Magalu POST form /api/magalu/product/product-state {id, state true}. 0 erro. 2 da BELLIPARTS (MLB8042182612, MLB8040655684) seguiam pausados depois do sync e voltaram na 2a chamada.
+
+## 210.2 PRECO E DESCONTO
+- Precos sem mudanca (iguais em todas as lojas): SSS713CV 229,98, -MH3 249,98, -XH3 269,98.
+- ML SS LIGHT e Isadora: 41 ainda tinham os 8% ate 31/12; 90 tinham perdido -> delete-promotion + sync + batch-create-promotion (90/90) = 211,58 / 229,98 / 248,38 ate 31/12. 1 da SS LIGHT (MLB7810843630) ficou com "desconto" igual ao preco e foi refeito. BELLIPARTS sem desconto (regra das 10 vendas).
+- Shopee: os 103 continuavam nas DEZ da propria loja (a Shopee nao tira da promocao quando deslista). TikTok: os 42 continuavam nas atividades (SSS LIGHT na DEZEMBRO 2; ISA na dela).
+- Magalu (depois do sync): 2 no ar (SSS713CV 219, -XH3 257), 1 ativo mas UNPUBLISHED (-MH3 238) e 2 "deleted" (SSS713CV e -MH3) - o sync da Magalu marca deleted enquanto ela analisa (REGRAS 11): conferir de novo em ~12 h.
+
+## 210.3 ROTINAS E ARMADILHA NOVA
+- robo/recria_lib.js RC.PAUSED e robo/px4_lib.js FORA sem /^SSS713CV/ (o /^SSS714CV/ fica); REGRAS 8 atualizada (713 liberado).
+- ARMADILHA (Chrome): com a aba do Claude escondida o Chrome limita os timers da pagina a ~1 por minuto (intensive throttling) e cada sleep do lote vira ~1 min. Solucao usada: trocar o window.setTimeout por um timer dentro de um Web Worker (blob; window.__WT = 1; o app.upseller.com nao tem CSP). Andamento lido pelo titulo da aba (tabs_context), como na 209.3.
+- CONFERIDO POR SYNC (17h20): ML 199 ativos (SS LIGHT e Isadora 131 com 8% ate 31/12, BELLIPARTS 68 sem), Shopee 103 NORMAL em promocao, TikTok 42 ativos em promocao.
