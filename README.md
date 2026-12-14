@@ -2,6 +2,8 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**14/12/2026 13h55 - SECAO 208.5: DESCRICAO DOS 89 ANUNCIOS ANTIGOS DO SSS321NS TROCADA PELA FULL LED DOS NOVOS (dono: "Pode sim, pq esse e Full LED nao usa lampada") - ML 48, Shopee 40, TikTok 1; 89 de 89 conferidos por sync, titulo/preco/promocao sem mudanca.**
+
 **14/12/2026 13h25 - SECAO 208: REPLICAS DE 3 KITS A PARTIR DOS RASCUNHOS DO DONO (10 POR LOJA EM SS LIGHT, ISADORA, BELLIPARTS, SSS SHOPEE, JHONJHON, GERSON, MULTIPARTS E SSS LIGHT TIKTOK) - SSS321NS Kicks 2021-2022 Full LED (rascunho 349,88 -> 377,87 com 8% = 347,64 ML / 347,65 Shopee; os 89 antigos de 499,00 baixados pela promocao para o mesmo final, ordem do dono "10 novos e igualar preco"; BELLIPARTS sem desconto), SSS537TA Hilux SRV 2021-2024 Full LED (288,00 -> 311,04 com 8% = 286,15 / 286,16) e SSS607MS L200 Triton HPE 2011-2013 com molduras cromadas, halogena H8 (176,88 -> 191,03 com 8% = 175,74 / 175,75). 240 anuncios novos conferidos por sync, compatibilidade no ML, mapa no armazem (SSS537TA e SSS607MS criados no armazem).**
 
 **14/12/2026 07h45 - SECAO 207: FUN100-101-LH8-P - OS 36 QUE FALTAVAM CRIADOS COM O OK DO DONO ("pode sim" em 13/12) - ML +9 em SS LIGHT, Isadora e BELLIPARTS (89,00 sem desconto: 8% cairia na faixa proibida; compatibilidade por carro do titulo: Renegade 85, Argo 49, Cronos 36, C4 Pallas 19 veiculos; descricao do carro do titulo) e TikTok SSS LIGHT +9 (89,00, 8% na DEZEMBRO 2). Mapa no armazem FUN100-101. Conferido: 10 por loja no ML, Shopee e TikTok (1 do TikTok ainda em revisao: entra na promocao e no mapa quando aprovar).**
@@ -7907,3 +7909,9 @@ DONO (painel do Chrome, aba "Mercado Livre Produtos" em Rascunhos): "SSS321NS CR
 - SSS537TA: ML 10 por loja (311,04 -> 286,15; BELLIPARTS sem); Shopee 10 por loja NORMAL (311,04 -> 286,16) + os 3 pausados antigos; TikTok 10 com 8%.
 - SSS607MS: ML 10 por loja (191,03 -> 175,74; BELLIPARTS sem); Shopee 10 por loja (191,03 -> 175,75); TikTok 10 com 8%.
 - Rascunhos do dono (os 3 da SS LIGHT) ficaram como estavam (nao publicados, nao apagados).
+
+## 208.5 DESCRICAO DOS 89 ANTIGOS DO SSS321NS TROCADA PELA FULL LED (14/12 13h40 A 13h55)
+- DONO (resposta a pergunta da 208 / REGRAS 12 item 15b): "Pode sim, pq esse e Full LED nao usa lampada".
+- ANTES (lido de cada anuncio): 89 antigos - ML 16 por loja (SS LIGHT, Isadora, BELLIPARTS), Shopee 10 por loja (SSS, JhonJhon, GERSON, MULTIPARTS) e TikTok SSS LIGHT 1 - com a descricao de lampada (35W, Super Brancas; 1.665 caracteres, a GERSON 1.626 sem a linha do kit de parafusos). Os 80 novos de 14/12 tinham o texto Full LED (1.356; TikTok em HTML 1.466), igual em todas as lojas.
+- FEITO (texto IGUAL ao dos novos da mesma plataforma): ML 48 por POST form /api/mercado/product/update-description {id, description} (1 de teste + 47, ~1 por segundo, 0 falha); TikTok 1 (27379422611987314) por G3.FIX.tkSaveApi({id}, {desc}) = product/add op 2, continua online/active; Shopee 40 pelo Editar em Massa (batch-edit-index -> __G.buildSaveItem com o titulo e o SKU de cada um e a descricao nova -> __G.saveBatch; uma loja por vez, 10 por tarefa, ~1 min cada, 0 falha). Titulo, preco, fotos e promocoes nao mexidos. Estado em IndexedDB FX_321DESC_1412.
+- CONFERIDO POR SYNC + RELEITURA (13h55): 89 de 89 iguais ao texto novo (Full LED, sem 35W e sem Super Branca), inclusive os 10 da GERSON (a Shopee nao descartou nenhuma edicao). Promocoes intactas: ML SS LIGHT e Isadora 499,00 -> 347,64 ate 31/12, BELLIPARTS 499,00 sem desconto (regra), Shopee em promocao, TikTok 30%.
