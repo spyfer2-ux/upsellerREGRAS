@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 16/12/2026, 14h50)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 16/12/2026, 17h50)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -105,6 +105,7 @@ Loja Física (pedido a R$ 1,00) = retirada de outra empresa (fechamento).
 ## 6. Fotos
 
 - **Nunca** foto com logo/nome de outra loja ou de outro marketplace, nem "Encaixe H11".
+- FUN100-101: **lente de policarbonato e encaixe H8** (dono, 16/12 de novo) - foto/cartão que diga "lente de vidro", H11 ou 55/60W sai do anúncio. O logo "L7 AUTO PEÇAS" tem um desenho novo (L7 azul com engrenagem) que as assinaturas antigas não pegam: conferir olhando (README 214).
 - **Mercado Livre**: todo anúncio novo termina com **2HORAS-1000** + **ENVIO-MESMO-DIA-1000** (Banco de Mídias): `.../2026-11-18/20261118151043417001.jpeg` e `.../20261118151043420001.jpeg`.
 - **Shopee**: fotos do produto + arte **NOTA FISCAL** (penúltima) + **2HORAS** (última). Nunca a foto com as caixas do ML. `.webp` dá `Image_API_error`.
 - **TikTok e Magalu**: só fotos do produto.
@@ -209,3 +210,4 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 15. **Réplicas de 14/12 (README 208)**: (a) SSS607MS: o rascunho dizia 2011-2013 no título e 2012-2013 na descrição — usei 2011-2013 (anos do título); e o botão da foto é redondo, por isso a descrição diz só "Botão de Acionamento" (o rascunho dizia "modelo original") — confirmar; (b) RESPONDIDA 14/12 ("Pode sim, pq esse é Full LED não usa lâmpada"): os 89 antigos do SSS321NS ganharam a descrição Full LED dos novos, conferido por sync (README 208.5); (c) o 1 FUN100-101-LH8-P do TikTok ainda em revisão (README 207) entra na DEZEMBRO 2 e no mapa quando aprovar. (d) SSS727CV: o rascunho tinha marca GRX; os anúncios saíram com SSS, como todos os outros — confirmar qual marca usar.
 13. **Rascunhos de 15/12 deixados de fora** (dono: "deixa de fora por enquanto"; README 212.2): par Vectra 2006-2011, par Vectra Elegance 2010-2011, par Sentra 2010-2013, par March 2011-2014, par Corolla 2009-2013, par Frontier 2017-2023 (vidro), kit Gol / Voyage G7 2016-2018 e o kit Polo 2024 (SSS099VW: 1 foto, sem produto no armazém).
 14. **Réplicas de 15/12 com preço do concorrente** (rascunho + 8%): Saveiro FUN251-252 a 140,29 (padrão 92,88), Grand Siena FUN240-2-LH1 a 124,09 (FUN240-2 a 72,88), Corsa Montana SSS726CV a 289,72 (padrão 228,98) — igualar pela promoção? (REGRAS 4 manda igualar preço muito acima do padrão). Rascunho do Ducato diz "Lente de Vidro" (FUN100-101 é policarbonato).
+16. **Fotos proibidas na Shopee, SKU FUN100-101 (16/12, README 214)**: 21 anúncios / 25 fotos — logo L7 AUTO PEÇAS (8), logo Zuneer (1), cartão "lente de vidro"/H11 (4), arte com o logo do Mercado Livre (5) e selo "Mercado Líder Platinum" (3); GERSON 11, MULTIPARTS 4, SSS 3, JhonJhon 3. Perguntado ao dono se tira. No TikTok os 9 FUN100-101-LH8-P têm uma foto escrito "VIDRO".
