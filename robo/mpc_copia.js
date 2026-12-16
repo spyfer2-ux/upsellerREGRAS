@@ -130,7 +130,7 @@
     S = await G3.mlItem(it, { publish: true }); return sku + ' pub ' + !!S.published;
   };
   // depois: compatibilidade (G3.vehiclesOf da origem ou G3.catVeh(marca, modelo, ano0, ano1) pelo carro do titulo) -> G3.setVehicles 1 por vez e conferir ao vivo;
-  // desconto: POST JSON /api/mercado/product/batch-create-promotion [{id, dealPrice: floor(p*0,92), promotionStartDate, promotionFinishDate}] (pular final 79,00-85,78; BELLIPARTS sem);
+  // desconto: POST JSON /api/mercado/product/batch-create-promotion [{id, dealPrice: floor(p*0,92), promotionStartDate, promotionFinishDate}] (pular final 79,00-85,78; BELLIPARTS com desconto desde 15/12);
   // BELLIPARTS: __B.plan(5000) filtrado pelos ids novos da SS LIGHT -> __B.run(Q, lote) -> __B.map()
   // ---------- MAGALU ----------
   M.mgBody = (c) => { const don = M.MGDON; const at = JSON.parse(don.attributes).map(a => a.name === 'Modelo' ? { name: 'Modelo', value: c.sku } : a.name === 'Número de peça' ? { name: 'Número de peça', value: M.pn(c.sku) } : a);

@@ -8,7 +8,7 @@
 //   promocoes (em andamento ou futuras) em que ele esta (editStatus 'update', purchaseLimit 0); sem promocao -> entra na promocao da loja com vaga
 //   ('add'). A Shopee aceita no maximo 50% de desconto (product_activity_discount): o lote que falha e refeito item a item, com teto de 50%.
 // Magalu: preco acima do ref ATE 25% e salePrice acima do fin -> salePrice = fin (GET edit + POST add op 2). Confere so no sync do dia seguinte.
-// BELLIPARTS: so relatorio (sem desconto ate a loja ter 10 vendas). Acima de 25% do ref: so relatorio (quase sempre SKU/tipo errado - "139,99 e kit").
+// BELLIPARTS: preco cheio acima da SS LIGHT = so relatorio (preco cheio so com ordem do dono); desconto de 8% liberado desde 15/12 (README 211). Acima de 25% do ref: so relatorio (quase sempre SKU/tipo errado - "139,99 e kit").
 // Fora sempre: variacao, SKU em espera (SSS408FD) ou pausado pelo dono, FUN977-978 (teto proprio do dono: 35% ou R$ 380),
 // SSS604MS (35%, dono 12/12: "nao esta vendendo muito") e SSS055VW (25%, dono 12/12) - README 205.
 // Uso (aba PROPRIA do UpSeller, depois do gerson_lib.js + await __G.boot() e do G3 com __dayBoot):
@@ -21,7 +21,7 @@
   const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); return r; };
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
   const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
-  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
+  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
   const mode = arr => { const m = {}; arr.forEach(v => m[v] = (m[v] || 0) + 1); const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { v: Number(e[0]), n: e[1], share: e[1] / arr.length } : null; };
   const idxSP = async (shop) => { const all = []; for (let p = 1; p <= 30; p++) { const d = await post('/api/shopee/product/index?pageNum=' + p, { state: 'online', productState: 'NORMAL', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300, shopIds: shop }); if (d.code !== 0) throw new Error('index shopee ' + d.code); const Lx = (d.data && d.data.list) || []; for (const it of Lx) if (String(it.shopId) === shop) all.push(it); if (Lx.length < 300) break; } return all; };
@@ -111,7 +111,7 @@
     lines.push('DESCONTO APLICADO (preco cheio mantido): Shopee ' + sp.filter(x => x.feito).length + ' de ' + sp.length + ' (conferidos por sync: ' + sp.filter(x => x.conf).length + '); Magalu ' + mg.filter(x => x.feito).length + ' de ' + mg.length + ' (conferir no sync de amanha)');
     const g = {}; o.conferir.forEach(x => { const k = x.shopName + ' ' + x.sku + ' (ref ' + x.ref + ')'; g[k] = g[k] || []; g[k].push(x.price); });
     if (o.conferir.length) { lines.push('ACIMA DE 25% - CONFERIR SKU/TIPO (nao mexido): ' + o.conferir.length); for (const [k, v] of Object.entries(g).sort((a, b) => b[1].length - a[1].length).slice(0, 25)) lines.push('  ' + k + ' x' + v.length + ' a ' + Math.min(...v) + '-' + Math.max(...v)); }
-    if (o.bel.length) { const b = {}; o.bel.forEach(x => { const k = x.sku + ' ' + x.price + ' x ' + x.ref; b[k] = (b[k] || 0) + 1; }); lines.push('BELLIPARTS ACIMA DA SS LIGHT (so relatorio - sem desconto ate 10 vendas): ' + o.bel.length); for (const [k, v] of Object.entries(b).sort((a, c) => c[1] - a[1]).slice(0, 15)) lines.push('  ' + k + ' (' + v + ')'); }
+    if (o.bel.length) { const b = {}; o.bel.forEach(x => { const k = x.sku + ' ' + x.price + ' x ' + x.ref; b[k] = (b[k] || 0) + 1; }); lines.push('BELLIPARTS ACIMA DA SS LIGHT (so relatorio - preco cheio so com ordem do dono): ' + o.bel.length); for (const [k, v] of Object.entries(b).sort((a, c) => c[1] - a[1]).slice(0, 15)) lines.push('  ' + k + ' (' + v + ')'); }
     return lines.join('\n');
   };
   return 'px4 ok';

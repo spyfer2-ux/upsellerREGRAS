@@ -37,7 +37,7 @@
   RC.EXCL_ATE = '2026-12-11';  // os 20 controles do piloto ficam fora ate esta data (README 179)
   RC.ML = [['SSL', '1079313', 'SS LIGHT'], ['ISA', '1104549', 'Isadora ML'], ['BEL', '1204662', 'BELLIPARTS']];
   RC.SP = [['SSP', '1108318', 'SSS Shopee'], ['JJ', '1099666', 'JhonJhon Parts'], ['GER', '1188127', 'GERSON'], ['MP', '1223200', 'MULTIPARTS']];
-  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS707CV/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/];   // SSS014VW: dono, 07/12; SSS714CV: dono, 09/12 (SSS713CV liberado em 14/12: "DESPAUSE OS 713CV E TODAS AS VARIACOES", README 210); SSS1305HY: dono, 11/12 (README 202)
+  RC.PAUSED = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/];   // SSS014VW: dono, 07/12; SSS714CV: dono, 09/12 (SSS707CV liberado em 15/12, README 211; SSS713CV liberado em 14/12: "DESPAUSE OS 713CV E TODAS AS VARIACOES", README 210); SSS1305HY: dono, 11/12 (README 202)
   // LOJAS EM ESPERA (README 185). Nessas lojas a rotina NAO sincroniza, NAO cria copia, NAO publica e NAO oferece exclusao; as copias ja
   //   criadas em rascunho ficam paradas (RC.held()). Tirar uma loja daqui so com ordem do dono.
   //   GER e MP (dono, 05/12/2026): as lojas ficaram muito tempo pausadas e tem anuncio com venda la -> "precisamos olhar com cuidado".
@@ -181,11 +181,11 @@
     }
     await RC.save();
   };
-  // "Preco com Desconto" igual ao do velho (no maximo 8%; nunca final entre 79,00 e 85,78; BELLIPARTS sem desconto)
+  // "Preco com Desconto" igual ao do velho (no maximo 8%; nunca final entre 79,00 e 85,78; BELLIPARTS com desconto desde 15/12)
   RC.discML = async list => {
     const Q = [];
     for (const I of list) {
-      if (!I.newItem || I.dset || I.shopId === '1204662' || !(I.disc > 0 && I.disc < I.price)) continue;
+      if (!I.newItem || I.dset || !(I.disc > 0 && I.disc < I.price)) continue;   // BELLIPARTS com desconto desde 15/12 (README 211)
       let deal = I.disc; if ((I.price - deal) / I.price > 0.0801) deal = Math.floor(I.price * 0.92 * 100) / 100;
       if (deal >= 79 && deal <= 85.78) { I.dset = 'faixa proibida'; continue; }
       const fin = I.discEnd && I.discEnd >= day(1) ? I.discEnd : day(14);
