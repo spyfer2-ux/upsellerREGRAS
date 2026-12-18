@@ -11,6 +11,8 @@
 // BELLIPARTS: preco cheio acima da SS LIGHT = so relatorio (preco cheio so com ordem do dono); desconto de 8% liberado desde 15/12 (README 211). Acima de 25% do ref: so relatorio (quase sempre SKU/tipo errado - "139,99 e kit").
 // Fora sempre: variacao, SKU em espera (SSS408FD) ou pausado pelo dono, FUN977-978 (teto proprio do dono: 35% ou R$ 380),
 // SSS604MS (35%, dono 12/12: "nao esta vendendo muito") e SSS055VW (25%, dono 12/12) - README 205.
+// 18/12/2026: lista SEG (replicas no preco do rascunho + 8% ficam fora ate o dono decidir) e Magalu so em relatorio (grava so com {magalu:true}).
+// Rodar SEMPRE primeiro com {apply:false} e ler os candidatos antes do {apply:true} (README 218).
 // Uso (aba PROPRIA do UpSeller, depois do gerson_lib.js + await __G.boot() e do G3 com __dayBoot):
 //   (0,eval)(await (await fetch('https://raw.githubusercontent.com/spyfer2-ux/upsellerREGRAS/main/robo/px4_lib.js')).text());
 //   await PX4.run({apply:true})   // ou {apply:false} para so relatorio;  PX4.txt() = resumo para o e-mail
@@ -22,6 +24,8 @@
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
   const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
   const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
+  // 18/12/2026 (README 218): SEGURADOS ate o dono decidir - replicas de 15/12 publicadas no preco do rascunho dele + 8% (REGRAS 12 item 14); chave 'SKU|preco cheio'
+  const SEG = { 'SSS901RN|151.09': 1, 'SSS905RN-MH8|181.04': 1, 'SSS905RN|158.65': 1, 'FUN102-103|113.29': 1, 'FUN240-2-LH1|125.8': 1 };
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
   const mode = arr => { const m = {}; arr.forEach(v => m[v] = (m[v] || 0) + 1); const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { v: Number(e[0]), n: e[1], share: e[1] / arr.length } : null; };
   const idxSP = async (shop) => { const all = []; for (let p = 1; p <= 30; p++) { const d = await post('/api/shopee/product/index?pageNum=' + p, { state: 'online', productState: 'NORMAL', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300, shopIds: shop }); if (d.code !== 0) throw new Error('index shopee ' + d.code); const Lx = (d.data && d.data.list) || []; for (const it of Lx) if (String(it.shopId) === shop) all.push(it); if (Lx.length < 300) break; } return all; };
@@ -36,6 +40,7 @@
     if (hasVar) return 'variacao'; if (!sku) return 'sem SKU'; if (FORA.some(r => r.test(sku))) return 'fora (espera/pausado/teto proprio)'; const r = REF[sku]; if (!r) return 'sem referencia';
     if (price <= r.ref + 0.01) return price < r.ref - 0.01 ? 'abaixo do ref (so relatorio)' : 'no preco';
     if (sale > 0 && sale <= r.fin + 0.01) return 'acima, promocao ja no final';
+    if (SEG[sku + '|' + price]) return 'segurado - preco do rascunho + 8% (dono decide)';
     return (price - r.ref) / r.ref > 0.25 ? 'acima de 25% (conferir SKU/tipo)' : 'ACIMA - DESCONTO';
   };
   const promoBody = (p, rows, stt) => ({ shopId: p.shop, promotionName: p.name, startTime: String(p.start), endTime: String(p.end), enableAutoRenew: 0, promotionId: p.pid, id: p.id,
@@ -92,7 +97,8 @@
       if (opt.apply) {
         PX4.st = 'aplicando';
         const sp = out.apply.filter(x => x.pl === 'SP'); if (sp.length) await applyShopee(sp);
-        const mgA = out.apply.filter(x => x.pl === 'MG'); if (mgA.length) await applyMagalu(mgA);
+        // Magalu: so relatorio desde 07/12 (dono: "esquece por enquanto"); so grava com opt.magalu === true
+        const mgA = opt.magalu === true ? out.apply.filter(x => x.pl === 'MG') : []; if (mgA.length) await applyMagalu(mgA);
         // conferencia da Shopee: sync dos ids + releitura do indice
         if (sp.length) { for (let i = 0; i < sp.length; i += 100) { const r = await post('/api/shopee/product/sync', { ids: sp.slice(i, i + 100).map(x => x.id).join(',') }); const key = typeof r.data === 'string' ? r.data : ''; for (let t = 0; t < 60 && key; t++) { await sl(5000); let pm = null; try { const c = await get('/api/check-process?uuid=' + encodeURIComponent(key)); pm = c.data && c.data.processMsg; } catch (e) { } if (!pm || (pm.totalNum && pm.num >= pm.totalNum)) break; } }
           const by = {}; for (const x of (await idxSP(SH.MP)).concat(await idxSP(SH.GER))) by[String(x.idStr)] = x;

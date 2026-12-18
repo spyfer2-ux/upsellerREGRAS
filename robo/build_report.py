@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Monta o Excel do robo verificador de precos a partir do TSV lido da aba do UpSeller.
-Uso: python build_report.py data.tsv saida.xlsx
+Uso: python build_report.py data.tsv saida.xlsx [extra.json]
+extra.json (opcional, textos do dia): notes_first, notes_last, decisions_first, decisions_last, promo_exc {sku: texto},
+reason {codigo: texto do motivo}, px4_sub, kpi_hold, kpi_owner, hold_note, owner_note ({n} = quantidade).
 """
 import json, sys, datetime
 from collections import OrderedDict
@@ -43,9 +45,10 @@ REASON = {
     'TARGET': 'Preço-alvo do kit definido pelo dono (FUN100-101 78,88; SSS905RN 139,99): o robô grava quando o anúncio sair da promoção',
     'MULTI_BLOCK': 'SKU em veículos diferentes (2 blocos de preço): conferir à mão, o preço modal não serve de base',
     'HOLD': 'Aguardando decisão do dono (SSS408FD-MHB4 a 178,36 x regra 138,88; Isadora SSS1306HY: exceção 699,88 no REGRAS x kit 799,88 na loja hoje)',
-    'OWNER_PRICE': 'Preço do dono no anúncio novo de hoje (rascunho 238,00 + 8% = 257,04, README 199): a regra Led +20 daria 234,79. O robô não mexe: você decide qual vale',
+    'OWNER_PRICE': 'Preço do dono que contradiz a regra Led +20 / Xenon +40 (lista OWNER_SKU da lib). O robô não mexe: você decide qual vale',
     'BIG_CHANGE': 'Mudança acima de 25%: quase sempre é SKU errado no anúncio (ex.: "Par" com SKU de kit). Conferir SKU/título antes de mexer',
 }
+REASON.update(extra.get('reason', {}))   # o texto de OWNER_PRICE tem que comecar com "Preço do dono" e o de HOLD com "Aguardando" (somas do Resumo)
 STORES = ['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']
 
 FONT = 'Arial'
@@ -259,7 +262,7 @@ ws_pr.freeze_panes = None
 if 'PX4' in sections:
     ws_px = wb.create_sheet('Lojas secundarias')
     title(ws_px, 'Lojas secundárias: MULTIPARTS, GERSON, BELLIPARTS e Magalu (regra de 05/12: preço cheio fica, o desconto leva ao final da SSS Shopee)',
-          'Leitura pela robo/px4_lib.js. Hoje só leitura: nada foi aplicado nessas lojas.')
+          extra.get('px4_sub', 'Leitura pela robo/px4_lib.js (texto do PX4.txt() do dia).'))
     ws_px.column_dimensions['A'].width = 120
     for i, r in enumerate(sections['PX4']['rows'], 4):
         c = ws_px.cell(row=i, column=1, value=r[0]); c.font = BOLD if not r[0].startswith(('BELLIPARTS |', 'GERSON |', 'MULTIPARTS |', 'Magalu |', 'GERSON ', 'MULTIPARTS ', 'Magalu ', 'SSS', 'FUN', 'MDM')) else BODY
@@ -289,8 +292,8 @@ kpis = [
     ('   … em promoção no TikTok', "=SUMIF('Fora da regra'!K:K,\"TikTok em promoção*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('   … SKU em veículos diferentes (2 blocos de preço): conferir à mão', "=SUMIF('Fora da regra'!K:K,\"SKU em veículos*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('   … mudança acima de 25% (conferir SKU/título do anúncio)', "=SUMIF('Fora da regra'!K:K,\"Mudança acima*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
-    ('   … aguardando decisão sua (SSS408FD-MHB4 e Isadora SSS1306HY)', "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
-    ('   … preço seu no anúncio novo de hoje (SSS432FD-MH8 a 257,04)', "=SUMIF('Fora da regra'!K:K,\"Preço do dono*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    (extra.get('kpi_hold', '   … aguardando decisão sua (SSS408FD-MHB4 e Isadora SSS1306HY)'), "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    (extra.get('kpi_owner', '   … preço seu que contradiz a regra (o robô não mexe)'), "=SUMIF('Fora da regra'!K:K,\"Preço do dono*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('Anúncios em promoção com desconto acima de 8%', f"=SUM('Promocoes acima de 8%'!D5:D{4 + max(len(pr_sum), 1)})", 'aba Promocoes acima de 8%'),
     ('Kits sem Led e/ou Xenon na loja (pares loja × SKU)', "=COUNTA('Variacoes faltantes'!C:C)-1", 'aba Variacoes faltantes'),
     ('   … faltando Led E Xenon', "=COUNTIF('Variacoes faltantes'!H:H,\"Led e Xenon\")", 'aba Variacoes faltantes'),
@@ -367,10 +370,10 @@ if n_big:
     big_skus = sorted(set(f'{r[2]} a {fmt(r[11].split(" ")[0].split("x")[0])} ({r[0]})' for r in div if r[12] == 'BIG_CHANGE'))
     notes.append(f'{n_big} anúncios com mudança de preço acima de 25% NÃO foram tocados: quase sempre é SKU errado no anúncio ({"; ".join(big_skus[:6])}{"…" if len(big_skus) > 6 else ""}). Conferir o SKU/título e avisar o robô.')
 if n_hold:
-    notes.append(f'{n_hold} anúncios fora de promoção esperam sua decisão (Isadora ML SSS1306HY: exceção de 699,88 no REGRAS x kit a 799,88 na loja hoje).')
+    notes.append(extra.get('hold_note', '{n} anúncios fora de promoção esperam sua decisão (Isadora ML SSS1306HY: exceção de 699,88 no REGRAS x kit a 799,88 na loja hoje).').replace('{n}', str(n_hold)))
 n_owner = sum(int(r[9]) for r in div if r[12] == 'OWNER_PRICE')
 if n_owner:
-    notes.append(f'{n_owner} anúncios SSS432FD-MH8 criados hoje fora de promoção ficaram como estão: 257,04 é o seu rascunho (238,00) + 8%, e a regra Led +20 daria 234,79. Diga qual vale.')
+    notes.append(extra.get('owner_note', '{n} anúncios fora de promoção com preço seu que contradiz a regra ficaram como estão (aba Fora da regra, motivo "Preço do dono"). Diga qual vale.').replace('{n}', str(n_owner)))
 pr_total_over = sum(int(r[3]) for r in pr_sum)
 pr_total = sum(int(r[2]) for r in pr_sum)
 if pr_total:
