@@ -9,7 +9,7 @@
 //   spShops? ['SSS','JJ','MP'], spLogiRef {SSS: idDeUmAnuncioDaLoja, ...}, wh? (id do produto do armazem), mlShops? }
 (() => {
   const R = window.RP2 = window.RP2 || {};
-  R.v = '1812a';
+  R.v = '1812b';
   const A38 = String.fromCharCode(38);
   const sl = s => new Promise(z => setTimeout(z, s * 1000));
   R.sl = sl;
@@ -202,6 +202,9 @@
   R.spIdx = async (state, shop, sku) => { const all = []; for (let p = 1; p <= 30; p++) { const body = { state, sortName: 3, sortValue: 0, pageNum: p, pageSize: 300, shopIds: String(shop) }; if (sku) Object.assign(body, { searchType: 4, searchValue: sku, vagueSearchType: 0 }); const d = sess(await __G.post('/api/shopee/product/index?pageNum=' + p, body)); const LL = ((d.data || {}).list) || []; for (const it of LL) if (String(it.shopId) === String(shop)) all.push(it); if (LL.length < 300) break; } return all; };
   R.spAttr = (id, name, valueId, valueName, mand) => ({ mandatory: !!mand, attribute_id: id, original_attribute_name: name, display_attribute_name: null, is_mandatory: !!mand, input_validation_type: null, format_type: null, date_format_type: null, input_type: null, attribute_unit: null, attribute_type: null, attribute_value_list: [{ value_id: valueId, original_value_name: valueName, display_value_name: null, value_unit: '', parent_attribute_list: null, parent_brand_list: null }] });
   const spShops = C => { const o = {}; for (const sk of (C.spShops || ['SSS', 'JJ', 'MP'])) o[sk] = R.SP[sk]; return o; };
+  // 18/12: o batch-collect do ML para a Shopee ACRESCENTA valores da ficha no fim do nome do rascunho (ex.: "... Fonte 12v Rgb 127v 12v"):
+  // casar pelo comeco (titulo do ML + espaco), o mais longo que servir
+  R.mt = (titles, name) => { name = String(name || ''); let best = -1, bl = -1; titles.forEach((t, i) => { if ((name === t || name.startsWith(t + ' ')) && t.length > bl) { best = i; bl = t.length; } }); return best; };
   // 1) recolhe os anuncios da Isadora para as lojas da Shopee (rascunhos), em lotes
   R.spCollect = async (k, n) => {
     const C = R.cfg[k]; const S = R.st[k] = R.st[k] || {}; const SH = spShops(C);
@@ -210,8 +213,7 @@
     const want = C.titles.slice(0, n || C.titles.length); const src = want.map(t => srcAll.find(r => r.t === t)).filter(Boolean);
     if (src.length !== want.length) throw new Error('fonte ISA ' + src.length + '/' + want.length);
     S.spD = S.spD || {}; S.spSent = S.spSent || {};
-    const tset = new Set(C.titles);
-    const scan = async sk => { const m = {}; for (const x of await R.spIdx('draft', SH[sk])) { const nm = String(x.name || ''); if (tset.has(nm) && !(S.spPre[sk] || []).includes(String(x.idStr || x.id))) m[nm] = String(x.idStr || x.id); } return m; };
+    const scan = async sk => { const m = {}; for (const x of await R.spIdx('draft', SH[sk])) { const id = String(x.idStr || x.id); if ((S.spPre[sk] || []).includes(id)) continue; const j = R.mt(C.titles, x.name); if (j >= 0) m[C.titles[j]] = id; } return m; };
     if (!S.spPre) { S.spPre = {}; for (const sk of Object.keys(SH)) S.spPre[sk] = (await R.spIdx('draft', SH[sk])).map(x => String(x.idStr || x.id)); await R.save(k); }
     for (let i = 0; i < src.length; i += 20) {
       const part = src.slice(i, i + 20).filter(r => !S.spSent[r.id]); if (!part.length) continue;
@@ -219,7 +221,8 @@
       L(k, 'SP collect ' + part.length + ' x ' + Object.keys(SH).join(',') + ' code ' + r1.code + ' ' + String(r1.msg || '').slice(0, 60)); if (r1.code !== 0) throw new Error('collect ' + r1.code + ' ' + String(r1.msg || '').slice(0, 80));
       part.forEach(r => { S.spSent[r.id] = 1; }); await R.save(k);
       const need = Object.keys(S.spSent).length;
-      for (let t = 0; t < 40; t++) { await sl(8); let ok = true; for (const sk of Object.keys(SH)) { S.spD[sk] = await scan(sk); if (Object.keys(S.spD[sk]).length < need) ok = false; } if (ok) break; }
+      // 18/12: SOMAR ao que ja havia (os ja publicados deixam de ser rascunho; trocar pelo scan fazia o laco esperar 5 min por lote)
+      for (let t = 0; t < 40; t++) { await sl(8); let ok = true; for (const sk of Object.keys(SH)) { S.spD[sk] = Object.assign(S.spD[sk] || {}, await scan(sk)); if (Object.keys(S.spD[sk]).length < need) ok = false; } if (ok) break; }
       L(k, 'SP rascunhos ' + Object.keys(SH).map(sk => sk + ' ' + Object.keys(S.spD[sk] || {}).length).join(' ') + ' / ' + need); await R.save(k);
     }
     return Object.fromEntries(Object.keys(SH).map(sk => [sk, Object.keys(S.spD[sk] || {}).length]));
@@ -235,7 +238,7 @@
         const part = ids.slice(i, i + 20);
         const fr = sess(await __G.pj('/api/shopee/product/batch-edit-index', part)); const items = [];
         for (const p of (fr.data || [])) {
-          if (p.hasVariation) throw new Error('variacao ' + p.idStr); const j = C.titles.indexOf(String(p.name)); if (j < 0) continue;
+          if (p.hasVariation) throw new Error('variacao ' + p.idStr); const j = R.mt(C.titles, p.name); if (j < 0) continue;
           const title = ((C.tSPx && C.tSPx[sk]) || C.tSP)[j]; if (!title) throw new Error('sem titulo Shopee ' + j);
           const si = __G.buildSaveItem(p, { newSku: C.sku, newTitle: title, newDesc: C.spDesc || C.desc });
           si.categoryId = C.spCat; si.attributes = C.spAttrs; si.brandInfo = C.spBrand || JSON.stringify({ brand_id: 0, original_brand_name: 'NoBrand', display_brand_name: null }); si.logistics = R.spLogi[sh];
@@ -297,13 +300,16 @@
   // ---------- Armazem: mapeamento ----------
   R.mapRun = async (k) => {
     const C = R.cfg[k]; const S = R.st[k] = R.st[k] || {}; if (!C.wh) return 'sem armazem';
-    const SH = spShops(C); const TS = { mercado: new Set(C.titles), shopee: new Set(C.tSP.concat(...Object.values(C.tSPx || {}))) }; const res = {};
+    // 18/12: no ML o titulo do anuncio = familyName + atributos da ficha (ex.: "... 12v Rgb 127v 12v") -> casar so pelo SKU
+    // (todo anuncio do mesmo SKU vai para o produto do armazem, inclusive o do dono)
+    const SH = spShops(C); const res = {};
     for (const [pl, shops] of [['mercado', mlShops(C).map(s => Number(R.ML[s]))], ['shopee', Object.values(SH).map(Number)]]) {
       const r = sess(await __G.pj('/api/product-map-sku/map-detect', { platform: pl, shopList: shops })); if (r.code === 0 && r.data) { await R.chk(r.data, 40); }
       let tot = 0, ja = 0, ok = 0, er = 0;
       for (const sh of shops) {
-        const lines = []; for (let p = 1; p <= 8; p++) { const dd = sess(await __G.pj('/api/product-map-sku/index', { platform: pl, shopList: [sh], pageNum: p, pageSize: 100, sortName: '0', sortValue: '0', searchType: '2', searchValue: C.sku })); const LX = ((dd.data && dd.data.list) || []); lines.push(...LX); if (LX.length < 100) break; }
-        const mine = lines.filter(x => String(x.itemSku || x.variantSku || '').trim() === C.sku && TS[pl].has(String(x.itemTitle || '')));
+        // 18/12: com exatamente 100 linhas a pagina 2 devolve as MESMAS 100 (o laco ia ate 8 e mapeava cada linha 8 vezes): parar pelo total e sem repetir id
+        const lines = [], seenL = new Set(); for (let p = 1; p <= 8; p++) { const dd = sess(await __G.pj('/api/product-map-sku/index', { platform: pl, shopList: [sh], pageNum: p, pageSize: 100, sortName: '0', sortValue: '0', searchType: '2', searchValue: C.sku })); const LX = ((dd.data && dd.data.list) || []); let nw = 0; for (const x of LX) { const i = String(x.idStr || x.id); if (seenL.has(i)) continue; seenL.add(i); lines.push(x); nw++; } const tot = Number((dd.data && dd.data.total) || 0); if (LX.length < 100 || !nw || (tot && lines.length >= tot)) break; }
+        const mine = lines.filter(x => String(x.itemSku || x.variantSku || '').trim() === C.sku);
         tot += mine.length;
         for (const x of mine) { if (Number(x.mapStatus) === 1) { ja++; continue; } const r2 = sess(await __G.pj('/api/product-map-sku/map-group-sku', { platform: pl, skuId: C.wh, id: String(x.idStr || x.id) })); if (r2.code === 0) ok++; else er++; await sl(0.3); }
       }
