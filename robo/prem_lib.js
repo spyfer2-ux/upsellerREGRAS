@@ -15,7 +15,7 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '1912a';
+  PM.v = '1912b';
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
@@ -151,11 +151,11 @@
       } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I.vset = 0; I.vehErr = String(e.message).slice(0, 60); }
       await sl(0.8);
     }
-    // desconto na mesma proporcao do Classico
+    // desconto na mesma proporcao do Classico (PM.dealOf: Classico com menos de 8% = campanha do ML -> 8%)
     const Q = [];
     for (const I of on) {
       if (!(I.disc > 0 && I.disc < I.price)) { I.dset = 'sem desconto (Classico sem desconto)'; continue; }
-      const deal = fl2(I.P * (I.disc / I.price));
+      const deal = PM.dealOf(I.P, I.price, I.disc);
       if (deal >= 79 && deal <= 85.78) { I.dset = 'faixa proibida'; continue; }
       const fin = I.fin && I.fin > PM.END ? I.fin : PM.END;
       I.deal = deal; Q.push({ id: I.newId, dealPrice: deal, promotionStartDate: day(), promotionFinishDate: fin });
@@ -167,6 +167,15 @@
     }
     await PM.save();
     // mapa do armazem: mesmo produto (skuId) do produto do usuario do Classico
+    res.mapa = await PM.mapItems(on);
+    for (const I of on) I.step = 'ok';
+    await PM.save();
+    return res;
+  };
+  PM.dealOf = (P, price, disc) => { let ratio = disc / price; if (1 - ratio < 0.0799) ratio = 0.92; return fl2(P * ratio); };
+  PM.mapItems = async on => {
+    let ok = 0;
+    for (const I of on) if (!I.newUp) { try { const b = upOf(await edit(I.newId), I.newId); if (b && b.u.userProductId) I.newUp = b.u.userProductId; } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; } }
     for (const sh of [...new Set(on.map(I => I.shop))]) { try { const md = await pj('/api/product-map-sku/map-detect', { platform: 'mercado', shopList: [Number(sh)] }); if (md.code === 0 && md.data) await chk(md.data, 40); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; } }
     const bySku = {}; for (const I of on) (bySku[I.shop + '|' + I.sku] = bySku[I.shop + '|' + I.sku] || []).push(I);
     for (const [k, arr] of Object.entries(bySku)) {
@@ -176,16 +185,47 @@
       for (const I of arr) {
         const o = byUp[String(I.up)], n = byUp[String(I.newUp)];
         if (!o || Number(o.mapStatus) !== 1 || !o.skuId) { I.map = 'Classico sem mapa'; continue; }
-        if (!n) { I.map = 'linha nova nao achada'; continue; }
-        if (Number(n.mapStatus) === 1) { I.map = 'ja'; res.mapa++; continue; }
+        if (!I.newUp || !n) { I.map = 'linha nova nao achada'; continue; }
+        if (Number(n.mapStatus) === 1) { I.map = 'ja'; ok++; continue; }
         const r = await pj('/api/product-map-sku/map-group-sku', { platform: 'mercado', skuId: String(o.skuId), id: String(n.id) });
-        I.map = r.code === 0 ? 'ok' : 'erro ' + String(r.msg || '').slice(0, 40); if (r.code === 0) res.mapa++;
+        I.map = r.code === 0 ? 'ok' : 'erro ' + String(r.msg || '').slice(0, 40); if (r.code === 0) ok++;
         await sl(0.3);
       }
     }
-    for (const I of on) I.step = 'ok';
-    await PM.save();
-    return res;
+    return ok;
+  };
+  // conserto do mapa (linha nova que ainda nao tinha aparecido)
+  PM.fixMap = async (dia) => {
+    dia = dia || day();
+    const its = Object.values(PM.st.items).filter(I => I.day === dia && I.newItem && I.map !== 'ok' && I.map !== 'ja' && I.map !== 'Classico sem mapa');
+    const ok = its.length ? await PM.mapItems(its) : 0; await PM.save();
+    return { n: its.length, ok, falta: its.filter(I => I.map !== 'ok' && I.map !== 'ja').map(I => I.sku + ' ' + I.map).slice(0, 10) };
+  };
+  // conserto do desconto: Classico que estava sem desconto no indice (cache velho) ou desconto recusado -> sync dos dois e nova tentativa
+  PM.fixDisc = async (dia) => {
+    dia = dia || day();
+    const its = Object.values(PM.st.items).filter(I => I.day === dia && I.newItem && !/^ok/.test(I.dset || '') && I.dset !== 'faixa proibida');
+    const res = { n: its.length, jaTem: 0, pedidos: 0, ok: 0, semDescClassico: 0, faixa: 0 };
+    if (!its.length) return res;
+    for (let i = 0; i < its.length; i += 25) { const part = its.slice(i, i + 25); await post('/api/mercado/product/sync', { ids: part.map(I => I.id).concat(part.map(I => I.newId)).join(',') }); await sl(1.5); }
+    await sl(90);
+    const rows = await PM.readML(); const by = {}; for (const x of rows) by[String(x.idStr || x.id)] = x;
+    const Q = [];
+    for (const I of its) {
+      const c = by[I.id], p = by[I.newId]; if (!c || !p) continue;
+      const fp = PM.fin(p); if (fp.ok) { I.dset = 'ok ' + p.discountPrice + ' (sync)'; res.jaTem++; continue; }
+      const fc = PM.fin(c); if (!fc.ok) { I.dset = 'sem desconto (Classico sem desconto no sync)'; res.semDescClassico++; continue; }
+      I.price = Number(c.price); I.disc = Number(c.discountPrice); I.fin = fc.f;
+      const deal = PM.dealOf(Number(p.price), I.price, I.disc);
+      if (deal >= 79 && deal <= 85.78) { I.dset = 'faixa proibida'; res.faixa++; continue; }
+      I.deal = deal; Q.push({ I, b: { id: I.newId, dealPrice: deal, promotionStartDate: day(), promotionFinishDate: I.fin && I.fin > PM.END ? I.fin : PM.END } });
+    }
+    for (let i = 0; i < Q.length; i += 20) {
+      const part = Q.slice(i, i + 20); const r = await pj('/api/mercado/product/batch-create-promotion', part.map(q => q.b)); res.pedidos += part.length;
+      if (r.code === 0 && r.data) { const pm = await chk(r.data, 30); const dd = (pm && pm.data) || {}; const okS = new Set((dd.successList || []).map(z => String(z.id))); for (const q of part) q.I.dset = okS.has(q.I.newId) ? 'ok ' + q.b.dealPrice : 'pedido (conferir por sync)'; res.ok += okS.size; for (const z of dd.failList || []) L('desconto recusado ' + z.id + ' ' + String(z.msg || '').slice(0, 60)); }
+      await sl(2);
+    }
+    await PM.save(); return res;
   };
 
   // ---------- execucao em segundo plano (teto por dia e por hora) ----------
