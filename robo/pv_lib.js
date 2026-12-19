@@ -240,7 +240,7 @@ window.PV = (() => {
         const baseItems = baseAll.filter(i => !isPrem(i));
         const mx = g.items.filter(i => i.line === 'M' || i.line === 'X');
         const target = TARGET_KIT[g.base];
-        const bp = target ? { p: target, n: baseItems.filter(i => Math.abs(i.price - target) < 0.005).length, target: true } : (baseItems.length ? modal(baseItems.map(i => i.price)) : (basePrem.length ? modal(basePrem.map(i => round2(i.price / PREMIUM_F))) : null));
+        const bp = target ? { p: target, n: baseItems.filter(i => Math.abs(i.price - target) < 0.005).length, target: true } : (baseItems.length ? modal(baseItems.map(i => i.price)) : (basePrem.length ? modal(basePrem.map(i => String(i.created || '').slice(0, 10) < PREMIUM_DESDE ? i.price : round2(i.price / PREMIUM_F))) : null));   // so Premium na loja: o antigo vale como preco do Classico
         if (bp) (basePriceByShop[g.base] = basePriceByShop[g.base] || {})[shop] = bp.p;
         const why = (i, expected) => {
           if (i.pl === 'ML' && i.promo) return 'ML em promocao (o ML recusa a troca de preco enquanto a promocao estiver ativa)';
