@@ -15,13 +15,16 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '1912b';
+  PM.v = '1912c';
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
   PM.DIA_MAX = 1000; PM.HORA_MAX = 300; PM.LOTE = 20;
   // pausados por ordem do dono (REGRAS 8): nunca copiar
-  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS405FD/, /^SSS414FD/];   // SSS405FD / SSS414FD: dono 19/12 (README 221)
+  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/];
+  // pausados pelo dono que PODEM ser replicados, mas a copia fica PAUSADA (dono 19/12: "Eles podem ser replicados sim, mas deixa eles pausados"; README 221):
+  // o Classico pausado tambem ganha a copia Premium (com compatibilidade, desconto e mapa) e a copia e pausada logo depois de publicar
+  PM.PAUSAR = [/^SSS405FD/, /^SSS414FD/];
   const A38 = String.fromCharCode(38);
   const sl = s => new Promise(z => setTimeout(z, s * 1000));
   const r2 = x => Math.round(x * 100) / 100;
@@ -74,16 +77,18 @@
     const fora = k => { out.fora[k] = (out.fora[k] || 0) + 1; };
     const C = [];
     for (const x of rows) {
-      if (x._ps !== 'active' || x.productStatus !== 'active' || x.listingTypeId !== 'gold_special' || !PM.SHOPS[String(x.shopId)]) continue;
-      out.ativosClassico++;
-      const id = String(x.idStr || x.id), sku = String(x.itemSku || '').trim();
+      const sku = String(x.itemSku || '').trim(), pausar = PM.PAUSAR.some(r => r.test(sku));
+      const ativo = x._ps === 'active' && x.productStatus === 'active', pausado = x._ps === 'paused' && pausar;
+      if (!(ativo || pausado) || x.listingTypeId !== 'gold_special' || !PM.SHOPS[String(x.shopId)]) continue;
+      if (ativo) out.ativosClassico++; else out.pausadosParaCopiar = (out.pausadosParaCopiar || 0) + 1;
+      const id = String(x.idStr || x.id);
       if (PM.st.items[id]) { fora('ja na lista desta lib'); continue; }
       if (String(x.hasVariation) === '1') { fora('com variacao'); continue; }
       if (!sku) { fora('sem SKU'); continue; }
       if (PM.PAUSED.some(r => r.test(sku))) { fora('SKU pausado pelo dono'); continue; }
       if (premUp.has(x.userProductId) || premFam.has(x.userProductId) || premKey.has(String(x.shopId) + '|' + String(x.familyName || '').trim().toLowerCase() + '|' + sku)) { fora('produto ja tem Premium'); continue; }
       const f = PM.fin(x); if (f.final < 79 && f.final * F >= 79) { fora('cruzaria R$ 79 (frete)'); continue; }
-      C.push({ id, item: x.itemId, shop: String(x.shopId), sku, up: x.userProductId, price: Number(x.price), disc: f.ok ? Number(x.discountPrice) : 0, fin: f.ok ? f.f : '', sold: Number(x.soldQuantity || 0), vis: Number(x.visit || 0), ss: skuSold[sku.replace(/-(M|X|L)H(B)?\d+$/, '')] || 0 });
+      C.push({ id, item: x.itemId, shop: String(x.shopId), sku, pausar: pausar ? 1 : 0, up: x.userProductId, price: Number(x.price), disc: f.ok ? Number(x.discountPrice) : 0, fin: f.ok ? f.f : '', sold: Number(x.soldQuantity || 0), vis: Number(x.visit || 0), ss: skuSold[sku.replace(/-(M|X|L)H(B)?\d+$/, '')] || 0 });
     }
     C.sort((a, b) => (b.sold > 0) - (a.sold > 0) || b.sold - a.sold || b.ss - a.ss || b.vis - a.vis);
     PM.st.q = C; out.fila = C.length; out.comVenda = C.filter(c => c.sold > 0).length;
@@ -107,7 +112,7 @@
     const I = PM.st.items[c.id] = PM.st.items[c.id] || Object.assign({}, c, { day: day(), step: 'inicio' });
     const d = await edit(c.id); const a = upOf(d, c.id);
     if (!a) { I.step = 'ERRO leitura do Classico'; I.err = 1; return I; }
-    if (a.i.listingTypeId !== 'gold_special' || a.i.productStatus !== 'active') { I.step = 'FORA: Classico mudou (' + a.i.listingTypeId + ' ' + a.i.productStatus + ')'; I.err = 1; return I; }
+    if (a.i.listingTypeId !== 'gold_special' || (a.i.productStatus !== 'active' && !(c.pausar && a.i.productStatus === 'paused'))) { I.step = 'FORA: Classico mudou (' + a.i.listingTypeId + ' ' + a.i.productStatus + ')'; I.err = 1; return I; }
     I.price = Number(a.i.price); I.P = r2(I.price * F); I.fam = d.familyName;
     const r = await pj('/api/mercado/user-product/add', PM.body(d, a.u, a.i, I.P));
     if (r.code !== 0 || !r.data) { I.step = 'ERRO add ' + r.code + ' ' + String(r.msg || '').slice(0, 80); I.err = 1; return I; }
@@ -168,6 +173,8 @@
     await PM.save();
     // mapa do armazem: mesmo produto (skuId) do produto do usuario do Classico
     res.mapa = await PM.mapItems(on);
+    // SKU pausado pelo dono que pode ser replicado (PM.PAUSAR): a copia Premium fica PAUSADA
+    for (const I of on.filter(I => I.pausar)) { try { const r = await post('/api/mercado/product/one-update-unlist', { flag: 'false', productId: I.newId }); I.copiaPausada = r.code === 0 ? 1 : 0; } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I.copiaPausada = 0; } await sl(0.3); }
     for (const I of on) I.step = 'ok';
     await PM.save();
     return res;
