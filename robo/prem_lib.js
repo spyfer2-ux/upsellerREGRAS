@@ -21,7 +21,7 @@
   PM.END = '2026-12-31';
   PM.DIA_MAX = 1000; PM.HORA_MAX = 300; PM.LOTE = 20;
   // pausados por ordem do dono (REGRAS 8): nunca copiar
-  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/];
+  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS405FD/, /^SSS414FD/];   // SSS405FD / SSS414FD: dono 19/12 (README 221)
   const A38 = String.fromCharCode(38);
   const sl = s => new Promise(z => setTimeout(z, s * 1000));
   const r2 = x => Math.round(x * 100) / 100;

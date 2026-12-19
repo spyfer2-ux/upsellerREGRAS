@@ -23,7 +23,7 @@
   const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); return r; };
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
   const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
-  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
+  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS405FD/, /^SSS414FD/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
   // 18/12/2026 (README 218): SEGURADOS ate o dono decidir - replicas de 15/12 publicadas no preco do rascunho dele + 8% (REGRAS 12 item 14); chave 'SKU|preco cheio'
   const SEG = { 'SSS901RN|151.09': 1, 'SSS905RN-MH8|181.04': 1, 'SSS905RN|158.65': 1, 'FUN102-103|113.29': 1, 'FUN240-2-LH1|125.8': 1 };
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
