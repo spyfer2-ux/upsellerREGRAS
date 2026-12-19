@@ -1,0 +1,249 @@
+// robo/prem_lib.js (19/12/2026) - COPIA PREMIUM DOS ANUNCIOS CLASSICOS DO MERCADO LIVRE (README 220; REGRAS 4 e 10)
+// Dono 19/12: "copiar todos os anuncios pra PREMIUM e aumentar o valor pra que eu ganhe a mesma coisa" / "Faz os 7493 e vamos fazer 1000 por dia /
+// Prioriza os 432". Comissao nos pedidos dele (20/10 a 19/12): Classico 12%, Premium 17% -> preco Premium = preco do Classico x 0,88 / 0,83 (+6,02%).
+// Para cada anuncio ATIVO Classico (gold_special) da SS LIGHT, Isadora e BELLIPARTS: le o anuncio (/user-product/edit), cria um rascunho IGUAL
+// (mesmo familyName, atributos, fotos, descricao, SKU, garantia, frete, estoque) com listingTypeId gold_pro e preco x F, confere, publica,
+// copia a compatibilidade do Classico (o ML poe o Premium num produto do usuario NOVO - MLBU proprio - entao a compatibilidade NAO vem junto),
+// poe o desconto na mesma proporcao do Classico (ate 31/12 ou o fim do desconto dele, o que for depois; nunca final entre 79,00 e 85,78)
+// e mapeia no armazem no mesmo produto do Classico. O Classico NAO e tocado.
+// Fora: Classico com variacao, SKU pausado pelo dono, produto que ja tem Premium, final x F cruzando R$ 79 (o dono passaria a pagar o frete).
+// Fila: primeiro os que ja venderam (432 em 19/12), depois os outros (SKU que mais vende primeiro). Teto: 1.000 por dia (dono) e 300 por hora.
+// Uso (aba PROPRIA do UpSeller, depois do gerson_lib + __G.boot() e do G3_DAYLIB + __dayBoot()):
+//   eval do arquivo; await PM.load(); await PM.plan();  -> fila em PM.st.q (estado em IndexedDB PREM_STATE)
+//   PM.runBg({ max: 1000 })  -> segundo plano em lotes de 20; andamento em PM.S e no titulo da aba; PM.txt() = resumo
+//   await PM.verify(dia)     -> sync dos Premium criados no dia + releitura: ativos, preco, desconto
+// IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
+(() => {
+  const PM = window.PM = window.PM || {};
+  PM.v = '1912a';
+  const F = PM.F = 0.88 / 0.83;
+  PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
+  PM.END = '2026-12-31';
+  PM.DIA_MAX = 1000; PM.HORA_MAX = 300; PM.LOTE = 20;
+  // pausados por ordem do dono (REGRAS 8): nunca copiar
+  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/];
+  const A38 = String.fromCharCode(38);
+  const sl = s => new Promise(z => setTimeout(z, s * 1000));
+  const r2 = x => Math.round(x * 100) / 100;
+  const fl2 = x => Math.floor(x * 100 + 1e-6) / 100;
+  const day = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const hour = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 13);
+  PM.log = PM.log || [];
+  const L = m => { PM.log.push(new Date(Date.now() - 3 * 3600e3).toISOString().slice(11, 19) + ' ' + m); if (PM.log.length > 500) PM.log.splice(0, 150); };
+  const fx = t => JSON.parse(String(t).replace(/"(id|idStr|skuId|shopId|puid|fmId|fmIdStr|familyId|upId|productId)":\s*(\d{15,})/g, '"$1":"$2"'));
+  const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); if (r && r.code === 10001) throw new Error('CODIGO DE VERIFICACAO (10001)'); return r; };
+  const form = o => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join(A38);
+  const post = async (u, b) => sess(fx(await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form(b), credentials: 'include' })).text()));
+  const pj = async (u, b) => sess(fx(await (await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), credentials: 'include' })).text()));
+  const get = async u => sess(fx(await (await fetch(u, { credentials: 'include' })).text()));
+  PM.post = post; PM.pj = pj; PM.get = get;
+  const chk = async (uuid, max) => { let pm = null; for (let w = 0; w < (max || 40); w++) { await sl(5); let j = null; try { j = await get('/api/check-process?uuid=' + encodeURIComponent(uuid)); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; } pm = j && j.data && j.data.processMsg; if (pm && pm.totalNum && pm.num >= pm.totalNum) break; } return pm; };
+  const edit = async id => { const e = await get('/api/mercado/user-product/edit?id=' + id + A38 + 'dataType=2'); return e && e.data; };
+  const upOf = (d, id) => { for (const u of (d && d.userProductList) || []) for (const i of u.itemList || []) if (String(i.idStr || i.id) === String(id)) return { u, i }; return null; };
+
+  // ---------- estado ----------
+  PM.st = PM.st || { items: {}, q: [], days: {}, hours: {} };
+  PM.load = async () => { try { const v = await __G.idb.get('PREM_STATE'); if (v) PM.st = JSON.parse(v); } catch (e) { } PM.st.items = PM.st.items || {}; PM.st.q = PM.st.q || []; PM.st.days = PM.st.days || {}; PM.st.hours = PM.st.hours || {}; return PM.st.q.length; };
+  PM.save = async () => { try { await __G.idb.set('PREM_STATE', JSON.stringify(PM.st)); } catch (e) { L('save ' + e.message); } };
+
+  // ---------- leitura do ML e fila ----------
+  PM.readML = async () => {
+    const rows = new Map();
+    for (const ps of ['active', 'paused', 'under_review']) for (const sv of [0, 1]) {
+      let total = 0;
+      for (let p = 1; p <= 60; p++) {
+        const d = await post('/api/mercado/user-product/index', { dataType: 2, hasCatalogProduct: 0, state: 'online', productState: ps, sortName: 3, sortValue: sv, pageNum: p, pageSize: 300 });
+        const l = (d.data && d.data.list) || []; total = Number((d.data && d.data.total) || 0);
+        for (const x of l) rows.set(String(x.idStr || x.id), Object.assign(x, { _ps: ps }));
+        if (l.length < 300) break;
+      }
+      if (sv === 0 && [...rows.values()].filter(x => x._ps === ps).length >= total) break;   // indice instavel: 2a passada em ordem inversa so se faltou
+    }
+    return [...rows.values()];
+  };
+  PM.fin = x => { const f = String(x.promotionFinishDate || '').slice(0, 10); const ok = Number(x.discountPrice) > 0 && Number(x.discountPrice) < Number(x.price) && (!f || f >= day()); return { ok, f, final: ok ? Number(x.discountPrice) : Number(x.price) }; };
+  PM.plan = async () => {
+    await PM.load();
+    const rows = await PM.readML();
+    const premUp = new Set(rows.filter(x => x.listingTypeId === 'gold_pro').map(x => x.userProductId));
+    // o Premium copiado fica num produto do usuario NOVO: reconhecer tambem pelo mesmo nome de familia + SKU + loja
+    const premKey = new Set(rows.filter(x => x.listingTypeId === 'gold_pro').map(x => String(x.shopId) + '|' + String(x.familyName || '').trim().toLowerCase() + '|' + String(x.itemSku || '').trim()));
+    const premFam = new Set(Object.values(PM.st.items).map(I => I.up));   // produtos que ja ganharam Premium por esta lib
+    const skuSold = {}; for (const x of rows) { const b = String(x.itemSku || '').trim().replace(/-(M|X|L)H(B)?\d+$/, ''); skuSold[b] = (skuSold[b] || 0) + Number(x.soldQuantity || 0); }
+    const out = { lidos: rows.length, ativosClassico: 0, fora: {}, fila: 0, comVenda: 0 };
+    const fora = k => { out.fora[k] = (out.fora[k] || 0) + 1; };
+    const C = [];
+    for (const x of rows) {
+      if (x._ps !== 'active' || x.productStatus !== 'active' || x.listingTypeId !== 'gold_special' || !PM.SHOPS[String(x.shopId)]) continue;
+      out.ativosClassico++;
+      const id = String(x.idStr || x.id), sku = String(x.itemSku || '').trim();
+      if (PM.st.items[id]) { fora('ja na lista desta lib'); continue; }
+      if (String(x.hasVariation) === '1') { fora('com variacao'); continue; }
+      if (!sku) { fora('sem SKU'); continue; }
+      if (PM.PAUSED.some(r => r.test(sku))) { fora('SKU pausado pelo dono'); continue; }
+      if (premUp.has(x.userProductId) || premFam.has(x.userProductId) || premKey.has(String(x.shopId) + '|' + String(x.familyName || '').trim().toLowerCase() + '|' + sku)) { fora('produto ja tem Premium'); continue; }
+      const f = PM.fin(x); if (f.final < 79 && f.final * F >= 79) { fora('cruzaria R$ 79 (frete)'); continue; }
+      C.push({ id, item: x.itemId, shop: String(x.shopId), sku, up: x.userProductId, price: Number(x.price), disc: f.ok ? Number(x.discountPrice) : 0, fin: f.ok ? f.f : '', sold: Number(x.soldQuantity || 0), vis: Number(x.visit || 0), ss: skuSold[sku.replace(/-(M|X|L)H(B)?\d+$/, '')] || 0 });
+    }
+    C.sort((a, b) => (b.sold > 0) - (a.sold > 0) || b.sold - a.sold || b.ss - a.ss || b.vis - a.vis);
+    PM.st.q = C; out.fila = C.length; out.comVenda = C.filter(c => c.sold > 0).length;
+    PM.st.plan = Object.assign({ dia: day() }, out); await PM.save(); L('fila ' + JSON.stringify(out));
+    return out;
+  };
+
+  // ---------- 1 rascunho Premium a partir do Classico ----------
+  PM.body = (d, u, i, P) => ({
+    fmId: null, familyCode: null, state: 'draft', shopId: Number(d.shopId), siteId: d.siteId, categoryId: d.categoryId, familyName: d.familyName,
+    sourceUrl: '', sourceVideoUrl: '', officialStoreId: d.officialStoreId || null, flexShipping: d.flexShipping,
+    userProductList: [{
+      id: null, attributes: u.attributes, hasVariation: 0, availableQuantity: u.quantity, itemSku: u.itemSku, sourceVideoUrl: '',
+      upc: u.upc || null, noUpcReasonType: u.upc ? undefined : '17055160', noUpcReasonTxt: '', quantity: u.quantity, mainImage: u.mainImage,
+      itemList: [{ id: null, channels: i.channels, price: P, mshopPrice: i.mshopPrice ? P : i.mshopPrice, listingTypeId: 'gold_pro', tags: null, conditionInfo: i.conditionInfo, saleTerms: i.saleTerms, preOrder: i.preOrder || 0, description: i.description, shipping: i.shipping, mshopShipping: i.mshopShipping, flexShipping: i.flexShipping }],
+      shippingList: u.shippingList, flexShipping: u.flexShipping
+    }],
+    op: 1
+  });
+  PM.draft = async c => {
+    const I = PM.st.items[c.id] = PM.st.items[c.id] || Object.assign({}, c, { day: day(), step: 'inicio' });
+    const d = await edit(c.id); const a = upOf(d, c.id);
+    if (!a) { I.step = 'ERRO leitura do Classico'; I.err = 1; return I; }
+    if (a.i.listingTypeId !== 'gold_special' || a.i.productStatus !== 'active') { I.step = 'FORA: Classico mudou (' + a.i.listingTypeId + ' ' + a.i.productStatus + ')'; I.err = 1; return I; }
+    I.price = Number(a.i.price); I.P = r2(I.price * F); I.fam = d.familyName;
+    const r = await pj('/api/mercado/user-product/add', PM.body(d, a.u, a.i, I.P));
+    if (r.code !== 0 || !r.data) { I.step = 'ERRO add ' + r.code + ' ' + String(r.msg || '').slice(0, 80); I.err = 1; return I; }
+    I.newId = String(r.data);
+    const dn = await edit(I.newId); const b = upOf(dn, I.newId);
+    const ok = b && b.i.listingTypeId === 'gold_pro' && Math.abs(Number(b.i.price) - I.P) < 0.005 && b.u.itemSku === a.u.itemSku && b.i.description === a.i.description && b.u.mainImage === a.u.mainImage && JSON.stringify(b.i.saleTerms) === JSON.stringify(a.i.saleTerms);
+    I.fm = String((dn && (dn.fmIdStr || dn.fmId)) || '');
+    if (!ok || !I.fm) { I.step = 'ERRO rascunho diferente do Classico'; I.err = 1; return I; }
+    I.step = 'rascunho'; return I;
+  };
+
+  // ---------- lote: rascunhos -> publicar -> no ar -> compatibilidade -> desconto -> mapa ----------
+  PM.lote = async list => {
+    const res = { n: list.length, rasc: 0, pub: 0, noAr: 0, veh: 0, desc: 0, mapa: 0, erro: 0 };
+    const B = [];
+    for (const c of list) { let I; try { I = await PM.draft(c); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I = PM.st.items[c.id]; if (I) { I.step = 'ERRO exc ' + e.message.slice(0, 60); I.err = 1; } } if (I && I.step === 'rascunho') { B.push(I); res.rasc++; } else res.erro++; await sl(0.4); }
+    await PM.save();
+    if (!B.length) return res;
+    const pr = await post('/api/mercado/family-product/batch-publish', { ids: B.map(I => I.fm).join(',') });
+    if (pr.code !== 0) { L('publicar ' + JSON.stringify(pr).slice(0, 120)); B.forEach(I => { I.step = 'ERRO publicar'; I.err = 1; }); await PM.save(); res.erro += B.length; return res; }
+    res.pub = B.length; B.forEach(I => { I.step = 'publicando'; });
+    for (let t = 0; t < 24 && B.some(I => !I.newItem && !I.err); t++) {
+      await sl(6);
+      for (const I of B) {
+        if (I.newItem || I.err) continue;
+        let d = null; try { d = await edit(I.newId); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; continue; }
+        const b = upOf(d, I.newId);
+        if (b && b.i.itemId && b.i.productStatus === 'active') { I.newItem = b.i.itemId; I.newUp = b.u.userProductId; I.step = 'no ar'; }
+        else if (b && (b.i.state === 'fail' || (d && d.state === 'fail'))) { I.step = 'ERRO ML recusou: ' + String(b.i.errMsg || '').slice(0, 100); I.err = 1; }
+      }
+    }
+    for (const I of B) if (!I.newItem && !I.err) { I.step = 'ERRO nao ficou ativo em 2,5 min'; I.err = 1; }
+    const on = B.filter(I => I.newItem); res.noAr = on.length; res.erro += B.length - on.length;
+    await PM.save();
+    // compatibilidade: o Premium sai num produto do usuario NOVO (sem compatibilidade) -> copiar a do Classico (G3)
+    for (const I of on) {
+      try {
+        const v = await G3.vehiclesOf(I.item, I.shop);
+        if (v && v.ids && v.ids.length) { const r = await G3.setVehicles(I.newId, v.ids); I.vehN = v.ids.length; I.vset = r && r.code === 0 ? 1 : 0; if (I.vset) res.veh++; }
+        else I.vehN = 0;
+      } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I.vset = 0; I.vehErr = String(e.message).slice(0, 60); }
+      await sl(0.8);
+    }
+    // desconto na mesma proporcao do Classico
+    const Q = [];
+    for (const I of on) {
+      if (!(I.disc > 0 && I.disc < I.price)) { I.dset = 'sem desconto (Classico sem desconto)'; continue; }
+      const deal = fl2(I.P * (I.disc / I.price));
+      if (deal >= 79 && deal <= 85.78) { I.dset = 'faixa proibida'; continue; }
+      const fin = I.fin && I.fin > PM.END ? I.fin : PM.END;
+      I.deal = deal; Q.push({ id: I.newId, dealPrice: deal, promotionStartDate: day(), promotionFinishDate: fin });
+    }
+    if (Q.length) {
+      const r = await pj('/api/mercado/product/batch-create-promotion', Q);
+      if (r.code === 0 && r.data) { const pm = await chk(r.data, 30); const dd = (pm && pm.data) || {}; const okS = new Set((dd.successList || []).map(z => String(z.id))); for (const I of on) if (I.deal && !I.dset) I.dset = okS.has(I.newId) ? 'ok ' + I.deal : 'pedido (conferir por sync)'; res.desc = okS.size; for (const z of dd.failList || []) L('desconto recusado ' + z.id + ' ' + String(z.msg || '').slice(0, 60)); }
+      else L('desconto ' + JSON.stringify(r).slice(0, 120));
+    }
+    await PM.save();
+    // mapa do armazem: mesmo produto (skuId) do produto do usuario do Classico
+    for (const sh of [...new Set(on.map(I => I.shop))]) { try { const md = await pj('/api/product-map-sku/map-detect', { platform: 'mercado', shopList: [Number(sh)] }); if (md.code === 0 && md.data) await chk(md.data, 40); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; } }
+    const bySku = {}; for (const I of on) (bySku[I.shop + '|' + I.sku] = bySku[I.shop + '|' + I.sku] || []).push(I);
+    for (const [k, arr] of Object.entries(bySku)) {
+      const [sh, sku] = k.split('|'); const lines = [], seen = new Set();
+      for (let p = 1; p <= 10; p++) { const dd = await pj('/api/product-map-sku/index', { platform: 'mercado', shopList: [Number(sh)], pageNum: p, pageSize: 100, sortName: '0', sortValue: '0', searchType: '2', searchValue: sku }); const LX = (dd.data && dd.data.list) || []; let nw = 0; for (const x of LX) { if (seen.has(String(x.id))) continue; seen.add(String(x.id)); lines.push(x); nw++; } const tot = Number((dd.data && dd.data.total) || 0); if (LX.length < 100 || !nw || (tot && lines.length >= tot)) break; }
+      const byUp = {}; for (const x of lines) byUp[String(x.itemId)] = x;
+      for (const I of arr) {
+        const o = byUp[String(I.up)], n = byUp[String(I.newUp)];
+        if (!o || Number(o.mapStatus) !== 1 || !o.skuId) { I.map = 'Classico sem mapa'; continue; }
+        if (!n) { I.map = 'linha nova nao achada'; continue; }
+        if (Number(n.mapStatus) === 1) { I.map = 'ja'; res.mapa++; continue; }
+        const r = await pj('/api/product-map-sku/map-group-sku', { platform: 'mercado', skuId: String(o.skuId), id: String(n.id) });
+        I.map = r.code === 0 ? 'ok' : 'erro ' + String(r.msg || '').slice(0, 40); if (r.code === 0) res.mapa++;
+        await sl(0.3);
+      }
+    }
+    for (const I of on) I.step = 'ok';
+    await PM.save();
+    return res;
+  };
+
+  // ---------- execucao em segundo plano (teto por dia e por hora) ----------
+  PM.S = PM.S || { st: 'parado' };
+  PM.runBg = (opt = {}) => {
+    if (PM.S.st === 'rodando') return 'ja rodando';
+    const max = opt.max || PM.DIA_MAX;
+    PM.S = { st: 'rodando', t0: Date.now(), feitos: 0, lotes: 0, res: { rasc: 0, noAr: 0, veh: 0, desc: 0, mapa: 0, erro: 0 }, last: '' };
+    const tt = () => { document.title = 'PREM ' + PM.S.st + ' ' + PM.S.feitos + '/' + max + ' no ar ' + PM.S.res.noAr + ' erro ' + PM.S.res.erro + ' | ' + (PM.log.slice(-1)[0] || '').slice(9, 120); };
+    const iv = setInterval(tt, 4000);
+    (async () => {
+      try {
+        let seguidos = 0;
+        while (true) {
+          const dHoje = PM.st.days[day()] || 0; const hAgora = PM.st.hours[hour()] || 0;
+          if (dHoje >= PM.DIA_MAX || PM.S.feitos >= max) { PM.S.st = 'fim (teto do dia)'; break; }
+          if (hAgora >= PM.HORA_MAX) { PM.S.last = 'teto da hora: esperando'; await sl(60); continue; }
+          const pend = PM.st.q.filter(c => !PM.st.items[c.id]);
+          if (!pend.length) { PM.S.st = 'fim (fila vazia)'; break; }
+          const n = Math.min(PM.LOTE, PM.DIA_MAX - dHoje, max - PM.S.feitos, PM.HORA_MAX - hAgora);
+          const lote = pend.slice(0, n);
+          const r = await PM.lote(lote);
+          PM.st.days[day()] = (PM.st.days[day()] || 0) + lote.length; PM.st.hours[hour()] = (PM.st.hours[hour()] || 0) + lote.length;
+          PM.S.feitos += lote.length; PM.S.lotes++;
+          for (const k of Object.keys(PM.S.res)) PM.S.res[k] += r[k] || 0;
+          L('lote ' + PM.S.lotes + ' ' + JSON.stringify(r)); await PM.save();
+          seguidos = r.noAr ? 0 : seguidos + 1;
+          if (seguidos >= 2) { PM.S.st = 'PAROU: 2 lotes seguidos sem nenhum no ar (ver PM.log)'; break; }
+        }
+      } catch (e) { PM.S.st = 'PAROU: ' + String(e.message).slice(0, 100); L(PM.S.st); }
+      PM.S.t1 = Date.now(); clearInterval(iv); tt(); await PM.save();
+    })();
+    return 'iniciado (max ' + max + ')';
+  };
+
+  // ---------- conferencia por sync ----------
+  PM.verify = async (dia) => {
+    dia = dia || day();
+    const its = Object.values(PM.st.items).filter(I => I.day === dia && I.newId && I.newItem);
+    for (let i = 0; i < its.length; i += 50) { await post('/api/mercado/product/sync', { ids: its.slice(i, i + 50).map(I => I.newId).join(',') }); await sl(1.5); }
+    await sl(Math.min(180, 30 + its.length / 4));
+    const rows = await PM.readML(); const by = {}; for (const x of rows) by[String(x.idStr || x.id)] = x;
+    const res = { criados: its.length, ativos: 0, premium: 0, precoOk: 0, comDesconto: 0, semDescontoEsperado: 0, faltou: [] };
+    for (const I of its) {
+      const x = by[I.newId]; if (!x) { res.faltou.push(I.newItem + ' nao achado'); continue; }
+      if (x.productStatus === 'active') res.ativos++; if (x.listingTypeId === 'gold_pro') res.premium++;
+      if (Math.abs(Number(x.price) - I.P) < 0.005) res.precoOk++; else res.faltou.push(I.newItem + ' preco ' + x.price + ' x ' + I.P);
+      const f = PM.fin(x); if (I.deal) { if (f.ok && Math.abs(Number(x.discountPrice) - I.deal) < 0.011) res.comDesconto++; else res.faltou.push(I.newItem + ' desconto ' + x.discountPrice + ' x ' + I.deal); } else res.semDescontoEsperado++;
+    }
+    res.faltou = res.faltou.slice(0, 30); PM.st.ver = PM.st.ver || {}; PM.st.ver[dia] = res; await PM.save();
+    return res;
+  };
+
+  PM.txt = (dia) => {
+    dia = dia || day(); const its = Object.values(PM.st.items).filter(I => I.day === dia);
+    const by = {}; for (const I of its) { const k = (PM.SHOPS[I.shop] || I.shop) + ' ' + (I.err ? 'erro' : I.step); by[k] = (by[k] || 0) + 1; }
+    const errs = its.filter(I => I.err).slice(0, 15).map(I => (PM.SHOPS[I.shop] || I.shop) + ' ' + I.sku + ' ' + I.item + ' ' + I.step);
+    const pend = PM.st.q.filter(c => !PM.st.items[c.id]).length;
+    return 'Premium ' + dia + ': ' + its.length + ' | ' + Object.entries(by).sort().map(([k, n]) => k + ' ' + n).join(', ') + ' | na fila ' + pend + (errs.length ? ' | ERROS: ' + errs.join(' / ') : '');
+  };
+})();
