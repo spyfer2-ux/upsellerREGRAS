@@ -6,6 +6,7 @@
 // 10/12/2026: ~19 mil anuncios com BELLIPARTS/GERSON/MULTIPARTS -> leitura ate 60 paginas, so as 6 lojas principais entram na regra (MAIN),
 // leitura guardada em memoria (window.__PV_RAWM; o localStorage estoura a cota), anuncios novos 24 h de TODAS as lojas (window.__PV_ALL),
 // OWNER_SKU (preco do dono que contradiz a regra: so relatorio) e export compacto PV.ctsv() + PV.hash() (README 67.15).
+// 19/12/2026 (README 220): ML PREMIUM (gold_pro) = preco da regra x 0,88/0,83 (+6,02%); modal / alvo / 2 blocos so com Classico; Premium de antes de 19/12 so relatorio (PREMIUM_OLD).
 window.PV = (() => {
   const form = o => Object.entries(o).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&');
   // ids com 16+ digitos perdem precisao no JSON.parse: viram string antes de parsear
@@ -59,6 +60,15 @@ window.PV = (() => {
     // 18/12/2026 (README 67.17): 160,43 e o preco do rascunho do dono de 18/11 (README 97.3 e 100); com o kit SSS037VW a 148,88 a regra daria 168,88 - segurado ate ele decidir
     'SSS037VW-MHB4': 'preco do rascunho do dono (160,43; README 97.3 e 100) x regra kit 148,88 + 20 = 168,88: segurado em 18/12/2026, dono decide - o robo nao mexe' };
   const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88' };
+  // 19/12/2026 (dono: "copiar todos os anuncios pra PREMIUM e aumentar o valor pra que eu ganhe a mesma coisa" / "Ajusta o robo pra essa mudanca
+  // primeiro"): no ML cada anuncio Classico (gold_special) ganha uma copia PREMIUM (gold_pro) no mesmo produto, com o preco x 0,88 / 0,83
+  // (comissao 12% no Classico x 17% no Premium nos pedidos dele de 20/10 a 19/12 = +6,02%). Regra no robo: preco modal, alvos e 2 blocos
+  // saem SO dos Classicos; o Premium esperado e o preco da regra x PREMIUM_F (2 casas). Premium criado ANTES de 19/12 (175, quase todos no
+  // preco do Classico) fica so no relatorio (PREMIUM_OLD) ate o dono decidir se sobe 6% (README 220).
+  const PREMIUM_F = 0.88 / 0.83;
+  const PREMIUM_DESDE = '2026-12-19';
+  const isPrem = i => i.pl === 'ML' && i.lt === 'gold_pro';
+  const premOf = p => round2(p * PREMIUM_F);
   // deteccao automatica de SKU com 2 blocos de preco: 3+ anuncios base fora do preco modal e pelo menos 10% do total
   const MULTI_MIN_N = 3, MULTI_MIN_SHARE = 0.10;
   const KIT_PREFIX = /^(SSS|FUN|GRX|GR)\d/;        // farol de milha (kit ou par)
@@ -96,7 +106,7 @@ window.PV = (() => {
         // o ML recusa a troca de preco enquanto a promocao estiver ativa (confirmado 03/11/2026). Campanha com endDate passado (ex.: TORRES
         // e outubro, terminadas em 01/11) NAO trava mais - mas o cache do UpSeller so mostra isso depois do sync (PV.syncAllBg).
         const today = new Date().toISOString().slice(0, 10);
-        for (const it of d.data.list) { const pv = it.priceInfoVo || {}; const pend = (pv.endDate || '').slice(0, 10); const camp = !!it.pricePromotionId && (!pend || pend >= today); out.push({ pl: 'ML', shop: it.shopName, sku: (it.itemSku || '').trim(), price: it.price, disc: it.discountPrice, promoId: it.pricePromotionId || null, promo: camp || !!(it.discountPrice && it.discountPrice < it.price), pname: pv.promotionName || '', ptype: pv.promotionType || '', pstatus: it.promotionStatus || '', pend: pv.endDate || '', id: String(it.id), item: it.itemId, title: it.title, created: it.platformCreateTime || it.createTime, upCreated: it.createTime, status: it.productStatus, active: it.productStatus === 'active', qty: it.availableQuantity }); }
+        for (const it of d.data.list) { const pv = it.priceInfoVo || {}; const pend = (pv.endDate || '').slice(0, 10); const camp = !!it.pricePromotionId && (!pend || pend >= today); out.push({ pl: 'ML', shop: it.shopName, sku: (it.itemSku || '').trim(), price: it.price, disc: it.discountPrice, promoId: it.pricePromotionId || null, promo: camp || !!(it.discountPrice && it.discountPrice < it.price), pname: pv.promotionName || '', ptype: pv.promotionType || '', pstatus: it.promotionStatus || '', pend: pv.endDate || '', id: String(it.id), item: it.itemId, title: it.title, created: it.platformCreateTime || it.createTime, upCreated: it.createTime, status: it.productStatus, active: it.productStatus === 'active', qty: it.availableQuantity, lt: it.listingTypeId || '' }); }
         if (d.data.list.length < 300) break;
       }
     }
@@ -224,22 +234,29 @@ window.PV = (() => {
     const basePriceByShop = {}; // base -> {shop: price}
     for (const [shop, s] of Object.entries(shops)) {
       for (const g of Object.values(s.groups)) {
-        const baseItems = g.items.filter(i => i.line === 'BASE');
+        // 19/12/2026: o Premium do ML (gold_pro) fica FORA do preco modal, do alvo e dos 2 blocos: ele segue o Classico x PREMIUM_F
+        const baseAll = g.items.filter(i => i.line === 'BASE');
+        const basePrem = baseAll.filter(i => isPrem(i));
+        const baseItems = baseAll.filter(i => !isPrem(i));
         const mx = g.items.filter(i => i.line === 'M' || i.line === 'X');
         const target = TARGET_KIT[g.base];
-        const bp = target ? { p: target, n: baseItems.filter(i => Math.abs(i.price - target) < 0.005).length, target: true } : (baseItems.length ? modal(baseItems.map(i => i.price)) : null);
+        const bp = target ? { p: target, n: baseItems.filter(i => Math.abs(i.price - target) < 0.005).length, target: true } : (baseItems.length ? modal(baseItems.map(i => i.price)) : (basePrem.length ? modal(basePrem.map(i => round2(i.price / PREMIUM_F))) : null));
         if (bp) (basePriceByShop[g.base] = basePriceByShop[g.base] || {})[shop] = bp.p;
-        // anuncios base fora do preco-alvo do dono
-        if (target) for (const i of baseItems) {
-          if (Math.abs(i.price - target) > 0.005) {
-            let fixable = true, reason = '';
-            if (i.pl === 'ML' && i.promo) { fixable = false; reason = 'ML em promocao (o ML recusa a troca de preco enquanto a promocao estiver ativa)'; }
-            else if (i.pl === 'SP' && i.promo) { fixable = false; reason = 'Shopee em promocao (decisao 22/10: fica como esta)'; }
-            else if (i.pl === 'TK' && i.promo) { fixable = false; reason = 'TikTok em promocao: fica como esta'; }
-            else if (i.pl === 'TK' && i.review !== 1 && i.review !== undefined && i.review !== null) { fixable = false; reason = 'TikTok em revisao (reviewStatus=' + i.review + ')'; }
-            else if (HOLD[shop + '|' + g.base]) { fixable = false; reason = 'aguardando decisao do dono: ' + HOLD[shop + '|' + g.base]; }
-            else if (Math.abs(target - i.price) / i.price * 100 > MAX_AUTO_CHANGE_PCT) { fixable = false; reason = 'mudanca acima de ' + MAX_AUTO_CHANGE_PCT + '% (' + round2((target - i.price) / i.price * 100) + '%): conferir SKU/titulo do anuncio antes de mexer'; }
-            res.diverg.push({ shop, pl: i.pl, sku: i.sku, base: g.base, line: 'BASE', basePrice: target, baseN: bp.n, baseTotal: baseItems.length, expected: target, current: i.price, diff: round2(i.price - target), id: i.id, item: i.item, title: i.title, promo: i.promo, fixable, reason: reason || 'preco-alvo do kit definido pelo dono' });
+        const why = (i, expected) => {
+          if (i.pl === 'ML' && i.promo) return 'ML em promocao (o ML recusa a troca de preco enquanto a promocao estiver ativa)';
+          if (i.pl === 'SP' && i.promo) return 'Shopee em promocao (decisao 22/10: fica como esta)';
+          if (i.pl === 'TK' && i.promo) return 'TikTok em promocao: fica como esta';
+          if (i.pl === 'TK' && i.review !== 1 && i.review !== undefined && i.review !== null) return 'TikTok em revisao (reviewStatus=' + i.review + ')';
+          if (HOLD[shop + '|' + g.base]) return 'aguardando decisao do dono: ' + HOLD[shop + '|' + g.base];
+          if (Math.abs(expected - i.price) / i.price * 100 > MAX_AUTO_CHANGE_PCT) return 'mudanca acima de ' + MAX_AUTO_CHANGE_PCT + '% (' + round2((expected - i.price) / i.price * 100) + '%): conferir SKU/titulo do anuncio antes de mexer';
+          return '';
+        };
+        // anuncios base fora do preco-alvo do dono (Premium: alvo x PREMIUM_F)
+        if (target) for (const i of baseAll) {
+          const tExp = isPrem(i) ? premOf(target) : target;
+          if (Math.abs(i.price - tExp) > 0.005) {
+            const reason = why(i, tExp);
+            res.diverg.push({ shop, pl: i.pl, sku: i.sku, base: g.base, line: 'BASE', basePrice: target, baseN: bp.n, baseTotal: baseItems.length, expected: tExp, current: i.price, diff: round2(i.price - tExp), id: i.id, item: i.item, title: i.title, promo: i.promo, fixable: !reason, reason: reason || (isPrem(i) ? 'PREMIUM: preco-alvo do kit x 0,88/0,83 (dono 19/12/2026)' : 'preco-alvo do kit definido pelo dono'), prem: isPrem(i) ? 1 : 0, pc: i.created || '' });
           }
         }
         if (!isKit(g.base) && g.base) { if (!res.notKit.find(x => x.base === g.base)) res.notKit.push({ base: g.base, title: g.items[0].title, why: LED_FABRICA.has(g.base) ? 'farol construido em LED, sem lampada (confirmar)' : NOT_KIT.has(g.base) ? 'DRL / construido em LED' : 'prefixo fora do padrao de kit' }); }
@@ -250,31 +267,33 @@ window.PV = (() => {
           const blocks = {}; for (const i of baseItems) blocks[i.price.toFixed(2)] = (blocks[i.price.toFixed(2)] || 0) + 1;
           res.multiBlock.push({ shop, pl: s.pl, base: g.base, blocks: Object.entries(blocks).sort((a, b) => b[1] - a[1]).map(([p, n]) => p + 'x' + n).join(' '), nVar: mx.length, listed: EXCL_PRICE.has(g.base) ? 'lista fixa' : 'detectado' });
         }
+        // 19/12/2026: Premium do kit (base) sem alvo do dono = preco modal dos Classicos x PREMIUM_F
+        if (bp && !target) for (const i of basePrem) {
+          const expected = premOf(bp.p);
+          if (Math.abs(i.price - expected) > 0.005) {
+            const reason = multi ? 'SKU em veiculos diferentes (2 blocos de preco): conferir a mao, o preco modal nao serve de base' : why(i, expected);
+            res.diverg.push({ shop, pl: i.pl, sku: i.sku, base: g.base, line: 'BASE', basePrice: bp.p, baseN: bp.n, baseTotal: baseItems.length, expected, current: i.price, diff: round2(i.price - expected), id: i.id, item: i.item, title: i.title, promo: i.promo, fixable: !reason, reason: reason || 'PREMIUM: preco do Classico x 0,88/0,83 (dono 19/12/2026)', prem: 1, pc: i.created || '' });
+          }
+        }
         if (!bp) {
           if (mx.length) res.varNoBase.push({ shop, pl: s.pl, base: g.base, skus: [...new Set(mx.map(i => i.sku))].join(' '), n: mx.length, prices: [...new Set(mx.map(i => i.price))].join(' ') });
         } else {
           for (const i of mx) {
-            const expected = TARGET_LINE[g.base + '|' + i.line] != null ? TARGET_LINE[g.base + '|' + i.line] : round2(bp.p + ADD[i.line]);
+            const exp0 = TARGET_LINE[g.base + '|' + i.line] != null ? TARGET_LINE[g.base + '|' + i.line] : round2(bp.p + ADD[i.line]);
+            const expected = isPrem(i) ? premOf(exp0) : exp0;   // 19/12/2026: Led / Xenon Premium = regra x PREMIUM_F
             if (Math.abs(i.price - expected) > 0.005) {
-              let fixable = true, reason = '';
-              if (multi) { fixable = false; reason = 'SKU em veiculos diferentes (2 blocos de preco): conferir a mao, o preco modal nao serve de base'; }
-              else if (i.pl === 'ML' && i.promo) { fixable = false; reason = 'ML em promocao (o ML recusa a troca de preco enquanto a promocao estiver ativa)'; }
-              else if (i.pl === 'SP' && i.promo) { fixable = false; reason = 'Shopee em promocao (decisao 22/10: fica como esta)'; }
-              else if (i.pl === 'TK' && i.promo) { fixable = false; reason = 'TikTok em promocao: fica como esta'; }
-              else if (i.pl === 'TK' && i.review !== 1 && i.review !== undefined && i.review !== null) { fixable = false; reason = 'TikTok em revisao (reviewStatus=' + i.review + ')'; }
-              else if (HOLD[shop + '|' + g.base]) { fixable = false; reason = 'aguardando decisao do dono: ' + HOLD[shop + '|' + g.base]; }
-              else if (Math.abs(expected - i.price) / i.price * 100 > MAX_AUTO_CHANGE_PCT) { fixable = false; reason = 'mudanca acima de ' + MAX_AUTO_CHANGE_PCT + '% (' + round2((expected - i.price) / i.price * 100) + '%): conferir SKU/titulo do anuncio antes de mexer'; }
-              res.diverg.push({ shop, pl: i.pl, sku: i.sku, base: g.base, line: i.line, basePrice: bp.p, baseN: bp.n, baseTotal: baseItems.length, expected, current: i.price, diff: round2(i.price - expected), id: i.id, item: i.item, title: i.title, promo: i.promo, fixable, reason });
+              const reason = multi ? 'SKU em veiculos diferentes (2 blocos de preco): conferir a mao, o preco modal nao serve de base' : why(i, expected);
+              res.diverg.push({ shop, pl: i.pl, sku: i.sku, base: g.base, line: i.line, basePrice: bp.p, baseN: bp.n, baseTotal: baseItems.length, expected, current: i.price, diff: round2(i.price - expected), id: i.id, item: i.item, title: i.title, promo: i.promo, fixable: !reason, reason: reason || (isPrem(i) ? 'PREMIUM: preco da regra x 0,88/0,83 (dono 19/12/2026)' : ''), prem: isPrem(i) ? 1 : 0, pc: i.created || '' });
             }
           }
         }
         // variacoes faltantes (so kit de farol de milha com base ativa na loja)
-        if (bp && baseItems.length && isKit(g.base)) {
+        if (bp && baseAll.length && isKit(g.base)) {
           const lines = new Set(mx.map(i => i.line));
           const miss = ['M', 'X'].filter(l => !lines.has(l));
           if (miss.length) {
             const encHere = [...new Set(mx.map(i => i.enc))];
-            res.missing.push({ shop, pl: s.pl, base: g.base, title: baseItems[0].title, basePrice: bp.p, nBase: baseItems.length, has: [...lines].join('') || '-', missing: miss.join(''), encHere: encHere.join('/'), suggestM: round2(bp.p + 20), suggestX: round2(bp.p + 40) });
+            res.missing.push({ shop, pl: s.pl, base: g.base, title: (baseItems[0] || baseAll[0]).title, basePrice: bp.p, nBase: baseAll.length, has: [...lines].join('') || '-', missing: miss.join(''), encHere: encHere.join('/'), suggestM: round2(bp.p + 20), suggestX: round2(bp.p + 40) });
           }
         }
       }
@@ -299,6 +318,8 @@ window.PV = (() => {
     }
     // preco do dono (OWNER_SKU): nunca grava
     for (const d of res.diverg) if (d.fixable && OWNER_SKU[d.sku]) { d.fixable = false; d.reason = 'OWNER_PRICE'; }
+    // 19/12/2026: Premium criado antes da regra nova (quase todos no preco do Classico): nunca grava, so relatorio - dono decide se sobe 6%
+    for (const d of res.diverg) if (d.prem && String(d.pc || '').slice(0, 10) < PREMIUM_DESDE) { d.fixable = false; d.reason = 'PREMIUM_OLD'; }
     // anuncios novos 24 h: todas as lojas lidas (as 6 principais + secundarias)
     if (window.__PV_ALL) {
       res.new24 = [];
@@ -418,7 +439,7 @@ window.PV = (() => {
   function tsv() {
     const r = JSON.parse(localStorage.__PV_RESULT || '{}'); const log = JSON.parse(localStorage.__PV_FIXLOG || '[]');
     const esc = s => String(s == null ? '' : s).replace(/[\t\n\r]+/g, ' ');
-    const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : (s || '');
+    const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : /^PREMIUM:/.test(s) ? 'PREMIUM' : (s || '');
     const L = [];
     L.push('#META\t' + JSON.stringify({ ts: r.ts, pulledAt: r.pulledAt, summary: r.summary, counts: r.counts, lastCreated: r.lastCreated || null }));
     const g = {};
@@ -455,7 +476,7 @@ window.PV = (() => {
     const SC = { 'SS LIGHT': 'SSL', 'Isadora ML': 'ISA', 'SSS Shopee': 'SSS', 'JhonJhon Parts': 'JJ', 'SSS LIGHT TIKTOK': 'STK', 'ISA TIK TOK': 'ITK', 'BELLIPARTS': 'BEL', 'GERSON': 'GER', 'MULTIPARTS': 'MP' };
     const sc = s => SC[s] || s; const E = s => String(s == null ? '' : s).replace(/[¦\n\r\t]+/g, ' ');
     const r = JSON.parse(localStorage.__PV_RESULT || '{}'); const log = JSON.parse(localStorage.__PV_FIXLOG || '[]'); const pr = JSON.parse(localStorage.__PV_PROMO || '{}');
-    const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : (s || '');
+    const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : /^PREMIUM:/.test(s) ? 'PREMIUM' : (s || '');
     const cap = (a, k) => a.length > k ? a.slice(0, k).join(' ') + ' +' + (a.length - k) : a.join(' ');
     const L = ['#META¦' + JSON.stringify({ ts: r.ts, pulledAt: r.pulledAt, summary: r.summary, counts: r.counts, lastCreated: r.lastCreated || null })];
     const g = {}; for (const d of r.diverg || []) { const c = rc(d.reason); const k = d.shop + '|' + d.sku + '|' + c; const o = g[k] = g[k] || { shop: d.shop, sku: d.sku, base: d.base, line: d.line, bp: d.basePrice, bn: d.baseN, bt: d.baseTotal, exp: d.expected, n: 0, fix: 0, cur: {}, rc: c, items: [] }; o.n++; if (d.fixable) o.fix++; o.cur[d.current] = (o.cur[d.current] || 0) + 1; o.items.push(d.item); }

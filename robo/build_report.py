@@ -47,6 +47,8 @@ REASON = {
     'HOLD': 'Aguardando decisão do dono (SSS408FD-MHB4 a 178,36 x regra 138,88; Isadora SSS1306HY: exceção 699,88 no REGRAS x kit 799,88 na loja hoje)',
     'OWNER_PRICE': 'Preço do dono que contradiz a regra Led +20 / Xenon +40 (lista OWNER_SKU da lib). O robô não mexe: você decide qual vale',
     'BIG_CHANGE': 'Mudança acima de 25%: quase sempre é SKU errado no anúncio (ex.: "Par" com SKU de kit). Conferir SKU/título antes de mexer',
+    'PREMIUM': 'Premium do ML (cópia de 19/12/2026 em diante): preço da regra x 0,88/0,83 (+6%) para receber o mesmo que no Clássico (dono 19/12)',
+    'PREMIUM_OLD': 'Premium do ML criado antes de 19/12/2026 no preço do Clássico: pela regra nova ficaria 6% acima. O robô não mexe: você decide',
 }
 REASON.update(extra.get('reason', {}))   # o texto de OWNER_PRICE tem que comecar com "Preço do dono" e o de HOLD com "Aguardando" (somas do Resumo)
 STORES = ['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']
