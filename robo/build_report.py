@@ -48,7 +48,7 @@ REASON = {
     'OWNER_PRICE': 'Preço do dono que contradiz a regra Led +20 / Xenon +40 (lista OWNER_SKU da lib). O robô não mexe: você decide qual vale',
     'BIG_CHANGE': 'Mudança acima de 25%: quase sempre é SKU errado no anúncio (ex.: "Par" com SKU de kit). Conferir SKU/título antes de mexer',
     'PREMIUM': 'Premium do ML (cópia de 19/12/2026 em diante): preço da regra x 0,88/0,83 (+6%) para receber o mesmo que no Clássico (dono 19/12)',
-    'PREMIUM_OLD': 'Premium do ML criado antes de 19/12/2026 no preço do Clássico: pela regra nova ficaria 6% acima. O robô não mexe: você decide',
+    'PREMIUM_OLD': 'Premium do ML criado antes de 19/12/2026 (preço antigo, sem os +6% da regra nova). Decisão do dono em 19/12: fica como está por enquanto; o robô só lista',
 }
 REASON.update(extra.get('reason', {}))   # o texto de OWNER_PRICE tem que comecar com "Preço do dono" e o de HOLD com "Aguardando" (somas do Resumo)
 STORES = ['SS LIGHT', 'Isadora ML', 'SSS Shopee', 'JhonJhon Parts', 'SSS LIGHT TIKTOK', 'ISA TIK TOK']
@@ -296,7 +296,7 @@ kpis = [
     ('   … mudança acima de 25% (conferir SKU/título do anúncio)', "=SUMIF('Fora da regra'!K:K,\"Mudança acima*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     (extra.get('kpi_hold', '   … aguardando decisão sua (SSS408FD-MHB4 e Isadora SSS1306HY)'), "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     (extra.get('kpi_owner', '   … preço seu que contradiz a regra (o robô não mexe)'), "=SUMIF('Fora da regra'!K:K,\"Preço do dono*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
-    ('   … Premium do ML criado antes de 19/12 no preço do Clássico (você decide se sobe 6%)', "=SUMIF('Fora da regra'!K:K,\"Premium do ML criado*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    ('   … Premium do ML criado antes de 19/12 (fica como está, decisão sua de 19/12)', "=SUMIF('Fora da regra'!K:K,\"Premium do ML criado*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('   … Premium do ML novo fora da regra (Clássico × 0,88/0,83)', "=SUMIF('Fora da regra'!K:K,\"Premium do ML (cópia*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('Anúncios em promoção com desconto acima de 8%', f"=SUM('Promocoes acima de 8%'!D5:D{4 + max(len(pr_sum), 1)})", 'aba Promocoes acima de 8%'),
     ('Kits sem Led e/ou Xenon na loja (pares loja × SKU)', "=COUNTA('Variacoes faltantes'!C:C)-1", 'aba Variacoes faltantes'),
@@ -383,7 +383,7 @@ if n_owner:
     notes.append(extra.get('owner_note', '{n} anúncios fora de promoção com preço seu que contradiz a regra ficaram como estão (aba Fora da regra, motivo "Preço do dono"). Diga qual vale.').replace('{n}', str(n_owner)))
 n_prem_old = sum(int(r[9]) for r in div if r[12] == 'PREMIUM_OLD')
 if n_prem_old:
-    notes.append(extra.get('prem_old_note', '{n} anúncios Premium do Mercado Livre criados antes de 19/12/2026 estão no preço do Clássico e fora de promoção (aba Fora da regra, motivo "Premium do ML criado antes"): pela regra nova (dono 19/12) ficariam 6% acima. O robô não mexe: você decide.').replace('{n}', str(n_prem_old)))
+    notes.append(extra.get('prem_old_note', '{n} anúncios Premium do Mercado Livre criados antes de 19/12/2026 estão sem os +6% da regra nova e fora de promoção (aba Fora da regra, motivo "Premium do ML criado antes"). Decisão sua de 19/12: ficam como estão por enquanto; o robô só lista.').replace('{n}', str(n_prem_old)))
 pr_total_over = sum(int(r[3]) for r in pr_sum)
 pr_total = sum(int(r[2]) for r in pr_sum)
 if pr_total:
