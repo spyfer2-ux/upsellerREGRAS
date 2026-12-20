@@ -15,7 +15,7 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '1912c';
+  PM.v = '2012a';
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
@@ -88,6 +88,9 @@
       if (PM.PAUSED.some(r => r.test(sku))) { fora('SKU pausado pelo dono'); continue; }
       if (premUp.has(x.userProductId) || premFam.has(x.userProductId) || premKey.has(String(x.shopId) + '|' + String(x.familyName || '').trim().toLowerCase() + '|' + sku)) { fora('produto ja tem Premium'); continue; }
       const f = PM.fin(x); if (f.final < 79 && f.final * F >= 79) { fora('cruzaria R$ 79 (frete)'); continue; }
+      // 20/12/2026: Classico com desconto ACIMA de 8% que acaba ANTES de 31/12 (ex.: Natal do ML na Isadora, 29-31% ate 24/12): a copia levaria
+      // esse desconto ate 31/12 - fica fora ate o dono responder (REGRAS 12 item 24; README 67.18)
+      if (f.ok && Number(x.discountPrice) / Number(x.price) < 0.9195 && f.f && f.f < PM.END) { fora('desconto acima de 8% que acaba antes de 31/12 (dono decide)'); continue; }
       C.push({ id, item: x.itemId, shop: String(x.shopId), sku, pausar: pausar ? 1 : 0, up: x.userProductId, price: Number(x.price), disc: f.ok ? Number(x.discountPrice) : 0, fin: f.ok ? f.f : '', sold: Number(x.soldQuantity || 0), vis: Number(x.visit || 0), ss: skuSold[sku.replace(/-(M|X|L)H(B)?\d+$/, '')] || 0 });
     }
     C.sort((a, b) => (b.sold > 0) - (a.sold > 0) || b.sold - a.sold || b.ss - a.ss || b.vis - a.vis);
