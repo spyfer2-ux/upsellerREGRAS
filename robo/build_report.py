@@ -296,6 +296,8 @@ kpis = [
     ('   … mudança acima de 25% (conferir SKU/título do anúncio)', "=SUMIF('Fora da regra'!K:K,\"Mudança acima*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     (extra.get('kpi_hold', '   … aguardando decisão sua (SSS408FD-MHB4 e Isadora SSS1306HY)'), "=SUMIF('Fora da regra'!K:K,\"Aguardando*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     (extra.get('kpi_owner', '   … preço seu que contradiz a regra (o robô não mexe)'), "=SUMIF('Fora da regra'!K:K,\"Preço do dono*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    ('   … Premium do ML criado antes de 19/12 no preço do Clássico (você decide se sobe 6%)', "=SUMIF('Fora da regra'!K:K,\"Premium do ML criado*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
+    ('   … Premium do ML novo fora da regra (Clássico × 0,88/0,83)', "=SUMIF('Fora da regra'!K:K,\"Premium do ML (cópia*\",'Fora da regra'!I:I)", 'aba Fora da regra'),
     ('Anúncios em promoção com desconto acima de 8%', f"=SUM('Promocoes acima de 8%'!D5:D{4 + max(len(pr_sum), 1)})", 'aba Promocoes acima de 8%'),
     ('Kits sem Led e/ou Xenon na loja (pares loja × SKU)', "=COUNTA('Variacoes faltantes'!C:C)-1", 'aba Variacoes faltantes'),
     ('   … faltando Led E Xenon', "=COUNTIF('Variacoes faltantes'!H:H,\"Led e Xenon\")", 'aba Variacoes faltantes'),
@@ -359,13 +361,16 @@ if fix_bad:
     notes.append(f'{len(fix_bad)} gravações NÃO foram confirmadas pelo marketplace (aba Precos corrigidos, situação "Não confirmado"): conferir à mão.')
 notes.append(f'Fora da regra sem correção: {n_ml_promo} anúncios do Mercado Livre em promoção (o ML recusa a troca de preço com promoção ativa) e {n_sp_promo} da Shopee em promoção. Decisão sua (22/10 e 03/11): nada sai de promoção; campanhas novas só no início do mês. O robô grava o preço certo sozinho quando a promoção terminar{f"; {n_multi} de SKU em veículos diferentes (2 blocos de preço)" if n_multi else ""}{f"; {n_other} por outros motivos" if n_other else ""}.')
 # preco-alvo do kit definido pelo dono (linha BASE no DIVERG_G): mostra o que ainda esta pendente
-target_rows = [r for r in div if r[4] == 'BASE']
+# 19/12/2026: com o Premium no ML (README 220) a linha BASE tambem aparece para o kit Premium (preco do Classico x 0,88/0,83): a nota fica so
+# com os SKUs de preco-alvo do dono (TARGET_KIT da lib) e marca o Premium a parte
+TARGET_KIT = extra.get('target_kit', {'FUN100-101': 78.88, 'SSS905RN': 139.99})
+target_rows = [r for r in div if r[4] == 'BASE' and r[3] in TARGET_KIT]
 if target_rows:
     by_base = OrderedDict()
     for r in target_rows:
         why = {'ML_PROMO': 'em promoção', 'SP_PROMO': 'em promoção', 'TK_PROMO': 'em promoção', 'BIG_CHANGE': 'mudança acima de 25%, conferir SKU', 'HOLD': 'aguardando decisão'}.get(r[12], r[12])
         by_base.setdefault((r[3], r[8]), []).append(f'{r[0]} {r[9]}x a {", ".join(fmt(c.split("x")[0]) for c in r[11].split(" ")[:3])}{"…" if len(r[11].split(" ")) > 3 else ""} ({why})')
-    notes.append('Preço-alvo do kit definido por você ainda não aplicado: ' + '; '.join(f'{base} = {fmt(exp)} ({"; ".join(v)})' for (base, exp), v in by_base.items()) + '. Em promoção = o robô grava quando a campanha acabar; mudança acima de 25% = você confere o SKU/título antes.')
+    notes.append('Preço-alvo do kit definido por você ainda não aplicado: ' + '; '.join(f'{base}{"" if abs(float(exp) - TARGET_KIT[base]) < 0.005 else " Premium"} = {fmt(exp)} ({"; ".join(v)})' for (base, exp), v in by_base.items()) + '. Em promoção = o robô grava quando a campanha acabar; mudança acima de 25% = você confere o SKU/título antes.')
 n_big = sum(int(r[9]) for r in div if r[12] == 'BIG_CHANGE')
 n_hold = sum(int(r[9]) for r in div if r[12] == 'HOLD')
 if n_big:
@@ -376,6 +381,9 @@ if n_hold:
 n_owner = sum(int(r[9]) for r in div if r[12] == 'OWNER_PRICE')
 if n_owner:
     notes.append(extra.get('owner_note', '{n} anúncios fora de promoção com preço seu que contradiz a regra ficaram como estão (aba Fora da regra, motivo "Preço do dono"). Diga qual vale.').replace('{n}', str(n_owner)))
+n_prem_old = sum(int(r[9]) for r in div if r[12] == 'PREMIUM_OLD')
+if n_prem_old:
+    notes.append(extra.get('prem_old_note', '{n} anúncios Premium do Mercado Livre criados antes de 19/12/2026 estão no preço do Clássico e fora de promoção (aba Fora da regra, motivo "Premium do ML criado antes"): pela regra nova (dono 19/12) ficariam 6% acima. O robô não mexe: você decide.').replace('{n}', str(n_prem_old)))
 pr_total_over = sum(int(r[3]) for r in pr_sum)
 pr_total = sum(int(r[2]) for r in pr_sum)
 if pr_total:

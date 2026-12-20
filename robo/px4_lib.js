@@ -29,6 +29,8 @@
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
   const mode = arr => { const m = {}; arr.forEach(v => m[v] = (m[v] || 0) + 1); const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { v: Number(e[0]), n: e[1], share: e[1] / arr.length } : null; };
   const idxSP = async (shop) => { const all = []; for (let p = 1; p <= 30; p++) { const d = await post('/api/shopee/product/index?pageNum=' + p, { state: 'online', productState: 'NORMAL', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300, shopIds: shop }); if (d.code !== 0) throw new Error('index shopee ' + d.code); const Lx = (d.data && d.data.list) || []; for (const it of Lx) if (String(it.shopId) === shop) all.push(it); if (Lx.length < 300) break; } return all; };
+  const PF = 0.88 / 0.83; // Premium = Classico x 0,88/0,83 (comissao 12% x 17%; dono 19/12/2026, README 220)
+  const pullMLlt = async () => { const o = []; for (let p = 1; p <= 60; p++) { const d = await post('/api/mercado/user-product/index', { dataType: 2, hasCatalogProduct: 0, state: 'online', productState: 'active', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 }); const Lx = (d.data && d.data.list) || []; for (const it of Lx) o.push({ shopId: String(it.shopId), sku: String(it.itemSku || '').trim(), price: it.price, item: it.itemId, lt: it.listingTypeId || '' }); if (Lx.length < 300) break; } return o; };
   PX4.refs = (sss) => {
     const by = {}; for (const x of sss) { if (x.hasVariation) continue; const s = String(x.itemSku || '').trim(); if (s) (by[s] = by[s] || []).push(x); }
     const REF = {};
@@ -91,8 +93,12 @@
         const row = { pl: 'MG', shopName: 'Magalu', id: String(x.idStr || x.id), sku, t: x.title, price, sale, ref: REF[sku] && REF[sku].ref, fin: REF[sku] && REF[sku].fin };
         if (k === 'ACIMA - DESCONTO') out.apply.push(row); else if (/conferir/.test(k)) out.conferir.push(row);
       }
-      const ml = await G3.pullML(['active']); const ssl = {}; for (const x of ml.filter(x => x.shopId === SH.SSL)) (ssl[x.sku] = ssl[x.sku] || []).push(c2(x.price));
-      for (const x of ml.filter(x => x.shopId === SH.BEL)) { const m = ssl[x.sku] ? mode(ssl[x.sku]) : null; const p = c2(x.price); let k; if (!m || m.share < 0.6) k = 'sem referencia'; else if (Math.abs(p - m.v) <= 0.01) k = 'igual a SS LIGHT'; else if (p > m.v) { k = 'acima da SS LIGHT (so relatorio)'; out.bel.push({ sku: x.sku, price: p, ref: m.v, item: x.item }); } else k = 'abaixo da SS LIGHT (so relatorio)'; add('BELLIPARTS', k); }
+      // 19/12/2026 (Premium no ML, README 220): a referencia da SS LIGHT sai SO dos Classicos (gold_special); o Premium (gold_pro) da BELLIPARTS
+      // compara com o Classico x 0,88/0,83. Premium antigo no preco do Classico fica numa linha propria (REGRAS 12 item 23).
+      const ml = await pullMLlt(); const ssl = {}; for (const x of ml.filter(x => x.shopId === SH.SSL && x.lt !== 'gold_pro')) (ssl[x.sku] = ssl[x.sku] || []).push(c2(x.price));
+      for (const x of ml.filter(x => x.shopId === SH.BEL)) { const m = ssl[x.sku] ? mode(ssl[x.sku]) : null; const p = c2(x.price); const prem = x.lt === 'gold_pro'; const ref = m ? (prem ? c2(m.v * PF) : m.v) : 0; let k;
+        if (!m || m.share < 0.6) k = 'sem referencia'; else if (Math.abs(p - ref) <= 0.01) k = prem ? 'Premium igual a SS LIGHT x 1,0602' : 'igual a SS LIGHT'; else if (prem && Math.abs(p - m.v) <= 0.01) k = 'Premium antigo no preco do Classico (dono decide)';
+        else if (p > ref) { k = 'acima da SS LIGHT (so relatorio)'; out.bel.push({ sku: x.sku + (prem ? ' Premium' : ''), price: p, ref, item: x.item }); } else k = 'abaixo da SS LIGHT (so relatorio)'; add('BELLIPARTS', k); }
       PX4.out = out;
       if (opt.apply) {
         PX4.st = 'aplicando';

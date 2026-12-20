@@ -472,6 +472,7 @@ window.PV = (() => {
   }
   // EXPORT COMPACTO (10/12/2026): lojas em sigla, campos com ¦, ids cortados em 6, anuncios novos agrupados por loja+SKU+preco+estado.
   // A sessao le com get_page_text (PV.dump(PV.ctsv())), transcreve, confere com PV.hash() e converte com robo/compact_to_tsv.py.
+  // 19/12/2026: o grupo do export inclui o preco esperado (Classico e Premium do mesmo SKU tem esperado diferente: x 0,88/0,83)
   function ctsv() {
     const SC = { 'SS LIGHT': 'SSL', 'Isadora ML': 'ISA', 'SSS Shopee': 'SSS', 'JhonJhon Parts': 'JJ', 'SSS LIGHT TIKTOK': 'STK', 'ISA TIK TOK': 'ITK', 'BELLIPARTS': 'BEL', 'GERSON': 'GER', 'MULTIPARTS': 'MP' };
     const sc = s => SC[s] || s; const E = s => String(s == null ? '' : s).replace(/[¦\n\r\t]+/g, ' ');
@@ -479,7 +480,7 @@ window.PV = (() => {
     const rc = s => /^ML em promocao/.test(s) ? 'ML_PROMO' : /^Shopee em promocao/.test(s) ? 'SP_PROMO' : /^TikTok em promocao/.test(s) ? 'TK_PROMO' : /^TikTok em revisao/.test(s) ? 'TK_REVIEW' : /^SKU em veiculos/.test(s) ? 'MULTI_BLOCK' : /^preco-alvo/.test(s) ? 'TARGET' : /^aguardando decisao/.test(s) ? 'HOLD' : /^mudanca acima/.test(s) ? 'BIG_CHANGE' : /^PREMIUM:/.test(s) ? 'PREMIUM' : (s || '');
     const cap = (a, k) => a.length > k ? a.slice(0, k).join(' ') + ' +' + (a.length - k) : a.join(' ');
     const L = ['#META¦' + JSON.stringify({ ts: r.ts, pulledAt: r.pulledAt, summary: r.summary, counts: r.counts, lastCreated: r.lastCreated || null })];
-    const g = {}; for (const d of r.diverg || []) { const c = rc(d.reason); const k = d.shop + '|' + d.sku + '|' + c; const o = g[k] = g[k] || { shop: d.shop, sku: d.sku, base: d.base, line: d.line, bp: d.basePrice, bn: d.baseN, bt: d.baseTotal, exp: d.expected, n: 0, fix: 0, cur: {}, rc: c, items: [] }; o.n++; if (d.fixable) o.fix++; o.cur[d.current] = (o.cur[d.current] || 0) + 1; o.items.push(d.item); }
+    const g = {}; for (const d of r.diverg || []) { const c = rc(d.reason); const k = d.shop + '|' + d.sku + '|' + c + '|' + d.expected; const o = g[k] = g[k] || { shop: d.shop, sku: d.sku, base: d.base, line: d.line, bp: d.basePrice, bn: d.baseN, bt: d.baseTotal, exp: d.expected, n: 0, fix: 0, cur: {}, rc: c, items: [] }; o.n++; if (d.fixable) o.fix++; o.cur[d.current] = (o.cur[d.current] || 0) + 1; o.items.push(d.item); }
     for (const o of Object.values(g)) L.push(['G', sc(o.shop), o.sku, o.base, o.line, o.bp, o.bn, o.bt, o.exp, o.n, o.fix, Object.entries(o.cur).map(([p, n]) => p + 'x' + n).join(' '), o.rc, cap(o.items, 6)].map(E).join('¦'));
     const T = {}; for (const m of r.missing || []) { if (!T[m.base]) T[m.base] = (m.title || '').slice(0, 60); const en = m.encNote === 'tabela' ? 't' : m.encNote === 'variacao desta loja' ? 'v' : m.encNote === 'de outra loja' ? 'o' : /^encaixe nao conhecido/.test(m.encNote || '') ? 'p' : m.encNote; L.push(['M', sc(m.shop), m.base, m.basePrice, m.nBase, m.has, m.missing, m.enc, en].map(E).join('¦')); }
     for (const [b, t] of Object.entries(T)) L.push(['T', b, t].map(E).join('¦'));
