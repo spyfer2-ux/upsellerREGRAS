@@ -12,10 +12,13 @@
 //   eval do arquivo; await PM.load(); await PM.plan();  -> fila em PM.st.q (estado em IndexedDB PREM_STATE)
 //   PM.runBg({ max: 1000 })  -> segundo plano em lotes de 20; andamento em PM.S e no titulo da aba; PM.txt() = resumo
 //   await PM.verify(dia)     -> sync dos Premium criados no dia + releitura: ativos, preco, desconto
+// 22/12/2026 (2212b): o UpSeller manda a compatibilidade ao ML em pedacos de 200 e pedacos se perdem (code 0 mesmo assim; 15% das copias de 19 a 21/12
+// ficaram com lista parcial - README 220.5). Agora: fila por loja com pausa (PM.setVeh), conferencia AO VIVO de cada copia no fim do lote (PM.fixVeh) e das que sobrarem no fim do dia,
+// e auditoria das antigas (PM.auditVeh / PM.fixOld). Sem o G3_DAYLIB a lib usa as proprias funcoes de compatibilidade: roda em qualquer Chrome logado.
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '2012a';
+  PM.v = '2212b';
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
@@ -43,6 +46,72 @@
   const chk = async (uuid, max) => { let pm = null; for (let w = 0; w < (max || 40); w++) { await sl(5); let j = null; try { j = await get('/api/check-process?uuid=' + encodeURIComponent(uuid)); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; } pm = j && j.data && j.data.processMsg; if (pm && pm.totalNum && pm.num >= pm.totalNum) break; } return pm; };
   const edit = async id => { const e = await get('/api/mercado/user-product/edit?id=' + id + A38 + 'dataType=2'); return e && e.data; };
   const upOf = (d, id) => { for (const u of (d && d.userProductList) || []) for (const i of u.itemList || []) if (String(i.idStr || i.id) === String(id)) return { u, i }; return null; };
+
+  // ---------- compatibilidade (leitura AO VIVO do ML e gravacao em fila) ----------
+  PM.vehOf = async (item, shop) => {
+    const d = await get('/api/mercado/product-vehicle/copy?itemId=' + encodeURIComponent(item) + A38 + 'shopId=' + shop + A38 + 'type=1');
+    if (d.code !== 0) return { err: String(d.msg || d.code) };
+    const ids = [];
+    const walk = o => { if (Array.isArray(o)) return o.forEach(walk); if (o && typeof o === 'object') { if (Array.isArray(o.versionList)) o.versionList.forEach(v => { if (v.vehicleId) ids.push(String(v.vehicleId)); }); else Object.values(o).forEach(x => { if (x && typeof x === 'object') walk(x); }); } };
+    walk(d.data); return { ids: [...new Set(ids)] };
+  };
+  // o add-vehicle SUBSTITUI a lista; UMA FILA POR LOJA (o limite do ML e por conta), com pausa de 1,5 s + 1,5 s por pedaco de 200
+  // (pausa menor = mais pedacos perdidos = lista parcial). Nao trava o lote: quem espera a gravacao e o PM.fixVeh no fim
+  const CH = PM.CH = PM.CH || {};
+  PM.setVeh = (id, ids, shop) => {
+    const s = String(shop || 0);
+    const r = (CH[s] || Promise.resolve()).then(async () => { let x; try { x = await pj('/api/mercado/product/add-vehicle', { compatibilities: JSON.stringify(ids.map(v => ({ vehicleId: v, position: '[]', note: '' }))), id: String(id) }); } catch (e) { x = { code: -9, msg: String(e.message || e).slice(0, 80), sess: /SESSAO|VERIFICACAO/.test(String(e.message)) }; } await sl(1.5 + Math.ceil(ids.length / 200) * 1.5); return x; });
+    CH[s] = r.catch(() => { }); return r;
+  };
+  // confere AO VIVO as copias com compatibilidade e regrava as parciais. No lote: 1 tentativa (o que sobrar fica para o fim do dia);
+  // no fim do dia: await PM.fixVeh(Object.values(PM.st.items), 4). PM.vfix.falta = SKU + anuncio que ainda esta com lista parcial
+  PM.vfix = PM.vfix || { lidos: 0, ok: 0, consertados: 0, falta: [] };
+  PM.fixVeh = async (items, tries) => {
+    const V = PM.vfix, T = tries || 1; await Promise.all(Object.values(CH)); await sl(3);
+    const its = (items || Object.values(PM.st.items).filter(I => I.day === day())).filter(I => I && I.newItem && I.vehN > 0 && !(I.vehLive >= I.vehN)), ruim = {};
+    const n0 = async I => { const v = await PM.vehOf(I.newItem, I.shop); return v.ids ? v.ids.length : 0; };
+    for (const I of its) { try { V.lidos++; I.vehLive = await n0(I); if (I.vehLive >= I.vehN) V.ok++; else (ruim[I.shop] = ruim[I.shop] || []).push(I); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; (ruim[I.shop] = ruim[I.shop] || []).push(I); } }
+    await Promise.all(Object.values(ruim).map(async arr => {
+      for (const I of arr) {
+        try {
+          const c = await PM.vehOf(I.item, I.shop); if (!c.ids || !c.ids.length) continue; I.vehN = c.ids.length; let n = I.vehLive || 0;
+          for (let t = 0; t < T && n < c.ids.length; t++) { const r = await PM.setVeh(I.newId, c.ids, I.shop); if (r && r.sess) throw new Error('SESSAO ' + r.msg); await sl(3 + t * 6); n = await n0(I); }
+          I.vehLive = n; if (n >= c.ids.length) V.consertados++;
+        } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; }
+      }
+    }));
+    V.falta = Object.values(PM.st.items).filter(I => I.newItem && I.vehN > 0 && I.vehLive !== undefined && !(I.vehLive >= I.vehN)).map(I => I.sku + ' ' + I.newItem + ' ' + (I.vehLive || 0) + '/' + I.vehN);
+    await PM.save(); return V;
+  };
+  // auditoria das copias ja no ar (desde = AAAA-MM-DD): pares Classico x Premium pelo nome de familia + SKU + loja; PM.A.bad = lista parcial
+  PM.auditVeh = async (desde, rows) => {
+    const A = PM.A = { st: 'lendo', pares: 0, feitos: 0, ok: 0, semComp: 0, bad: [], fix: 0, naoDeu: [], err: 0 };
+    rows = rows || await PM.readML();
+    const kf = x => String(x.shopId) + '|' + String(x.familyName || '').trim().toLowerCase() + '|' + String(x.itemSku || '').trim(), cl = {};
+    for (const x of rows) if (x.listingTypeId === 'gold_special') (cl[kf(x)] = cl[kf(x)] || []).push(x);
+    const P = rows.filter(x => x.listingTypeId === 'gold_pro' && cl[kf(x)] && String(x.createTime || x.platformCreateTime || '') >= desde); A.pares = P.length; A.st = 'auditando';
+    for (const x of P) {
+      const c = cl[kf(x)][0]; let a = null, b = null;
+      for (let t = 0; t < 3 && (!a || !b); t++) { try { a = a || await PM.vehOf(c.itemId, String(x.shopId)); b = b || await PM.vehOf(x.itemId, String(x.shopId)); } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; await sl(4); } }
+      A.feitos++; if (!a || !b) { A.err++; continue; }
+      const na = (a.ids || []).length, nb = (b.ids || []).length;
+      if (!na) { if (a.err && !/without_autoparts/.test(a.err)) A.err++; else A.semComp++; } else if (nb >= na) A.ok++; else A.bad.push({ id: String(x.idStr || x.id), it: x.itemId, s: String(x.shopId), k: x.itemSku, na, nb, ids: a.ids });
+      await sl(0.35);
+    }
+    A.st = 'fim'; return { pares: A.pares, ok: A.ok, semComp: A.semComp, bad: A.bad.length, err: A.err };
+  };
+  // regrava as parciais achadas pela auditoria (roda junto com ela: PM.auditVeh(...); PM.fixOld())
+  PM.fixOld = async () => {
+    const A = PM.A;
+    while (true) {
+      const b = A.bad.find(x => !x.t2); if (!b) { if (/fim|ERRO/.test(A.st)) break; await sl(5); continue; }
+      b.t2 = 1; let n = b.nb;
+      for (let t = 0; t < 5 && n < b.na; t++) { await PM.setVeh(b.id, b.ids, b.s); await sl(5 + t * 4); const v = await PM.vehOf(b.it, b.s); n = v.ids ? v.ids.length : 0; }
+      b.fim = n; if (n >= b.na) { A.fix++; delete b.ids; } else A.naoDeu.push(b.k + ' ' + b.it + ' ' + n + '/' + b.na);
+      await sl(1);
+    }
+    return { fix: A.fix, naoDeu: A.naoDeu };
+  };
 
   // ---------- estado ----------
   PM.st = PM.st || { items: {}, q: [], days: {}, hours: {} };
@@ -150,11 +219,11 @@
     for (const I of B) if (!I.newItem && !I.err) { I.step = 'ERRO nao ficou ativo em 2,5 min'; I.err = 1; }
     const on = B.filter(I => I.newItem); res.noAr = on.length; res.erro += B.length - on.length;
     await PM.save();
-    // compatibilidade: o Premium sai num produto do usuario NOVO (sem compatibilidade) -> copiar a do Classico (G3)
+    // compatibilidade: o Premium sai num produto do usuario NOVO (sem compatibilidade) -> copiar a do Classico (conferida ao vivo no fim do lote)
     for (const I of on) {
       try {
-        const v = await G3.vehiclesOf(I.item, I.shop);
-        if (v && v.ids && v.ids.length) { const r = await G3.setVehicles(I.newId, v.ids); I.vehN = v.ids.length; I.vset = r && r.code === 0 ? 1 : 0; if (I.vset) res.veh++; }
+        const v = await PM.vehOf(I.item, I.shop);
+        if (v && v.ids && v.ids.length) { I.vehN = v.ids.length; PM.setVeh(I.newId, v.ids, I.shop).then(r => { I.vset = r && r.code === 0 ? 1 : 0; }); res.veh++; }   // na fila da loja; quem confere e o PM.fixVeh
         else I.vehN = 0;
       } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I.vset = 0; I.vehErr = String(e.message).slice(0, 60); }
       await sl(0.8);
@@ -180,6 +249,7 @@
     for (const I of on.filter(I => I.pausar)) { try { const r = await post('/api/mercado/product/one-update-unlist', { flag: 'false', productId: I.newId }); I.copiaPausada = r.code === 0 ? 1 : 0; } catch (e) { if (/SESSAO|VERIFICACAO/.test(e.message)) throw e; I.copiaPausada = 0; } await sl(0.3); }
     for (const I of on) I.step = 'ok';
     await PM.save();
+    await PM.fixVeh(on);
     return res;
   };
   PM.dealOf = (P, price, disc) => { let ratio = disc / price; if (1 - ratio < 0.0799) ratio = 0.92; return fl2(P * ratio); };
