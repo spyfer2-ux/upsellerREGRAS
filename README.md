@@ -2,6 +2,8 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**21/12/2026 21h10 - ROBO DE PRECOS (67.19), RODADO NO CHROME 595 (o do PC principal nao estava ligado): sync 15.576 ids (0 erro); 6 lojas 15.575 (14.168 ativos); 0 corrigivel -> nada gravado; fora da regra 1.416 (ML promo 682, Shopee 354, TikTok 115, 2 blocos 196, PREMIUM_OLD 68, OWNER 1); promocoes acima de 8% 372; px4 so leitura (0 candidato na Shopee). Excel no chat e por e-mail.**
+
 **21/12/2026 16h58 - SECAO 224: SSS440FD (NEW FIESTA 2014-2017) - 10 RASCUNHOS NO TIKTOK SSS LIGHT, SEM PUBLICAR (dono: "REPLIQUE DENTRO DE RASCUNHOS O 440FD" -> escolheu "TikTok em rascunho"); conferidos: SKU, preco 157,04, titulo, 7 fotos, categoria 942344.**
 
 **21/12/2026 07h40 - SSS004VW TEM DOIS BOTOES NO MESMO SKU (223.6; dono: "E ele tem com botão redondo tic tac e botão original, preciso ver isso pq estou mandando errado prós clientes" / "Veja todas as fotos deles"): fotos dos 157 anuncios conferidas - Saveiro G6 76 = botao ORIGINAL; Fox/SpaceFox 80 = botao REDONDO TIC TAC; 1 Saveiro da MULTIPARTS (23997471446) mostra o redondo. Perguntado ao dono: separar SSS022VW (tic tac) x SSS004VW (original). Nada mexido.**
@@ -4165,6 +4167,13 @@ Resultado: o relatorio v2 de 03/11 saiu com 164 pares loja x SKU sem Led/Xenon (
 - build_report.py: 2 linhas novas no Resumo (Premium antigo no preco do Classico; Premium novo fora da regra), nota do Premium antigo, e a nota do "preco-alvo do kit" passou a mostrar so FUN100-101 e SSS905RN (o Premium marcado a parte; antes listava todo grupo BASE, inclusive Premium de outros SKUs).
 - Excel Robo_Precos_UpSeller_2026-12-19.xlsx (recalc 0 erros, 46 formulas) no chat e por e-mail (conector do Gmail, 21h17).
 - 20/12/2026 20h57 (lembrete da rotina): NAO RODOU - Claude in Chrome desconectado; avisado ("escreva 'robô de preços' pelo painel do PC"). Agendada a de 21/12 20h57 (trig_01HpamyWiC9388thkcKQnb5d).
+
+## 67.19 Resultado de 21/12/2026 (lembrete das 20:57 nesta conversa; rodado no CHROME 595, aba propria - o Chrome do PC principal nao estava ligado; proxima 22/12 20:57 = trig_01MC2UES8ziPTnhUydZvBQ7t)
+- pv_lib do main (raw), __PV_FIXLOG vazio neste Chrome. Sync 15.576 ids, 157 lotes, 0 erro (~4,5 min). Leitura: ML 12.076, Shopee 9.015, TikTok 3.073; 6 lojas 15.575 (14.168 ativos): SS LIGHT 4.085 / 3.653, Isadora 4.077 / 3.641, SSS Shopee 2.171, JhonJhon 2.169, SSS LIGHT TIKTOK 1.997 / 1.665 (196 sem SKU), ISA TIK TOK 1.076 / 869 (169 sem SKU).
+- 0 corrigivel -> nada gravado. Fora da regra 1.416: ML promo 682, Shopee promo 354, TikTok promo 115, 2 blocos 196 (era 63 em 19/12: as copias Premium de -M/-X de SKU com 2 blocos entram junto), PREMIUM_OLD 68 (decisao do dono: ficam), OWNER_PRICE 1 (SSS037VW-MHB4 Premium 170,09). Promocoes acima de 8%: 372. Variacoes faltantes 243, variante sem kit 23, kit entre lojas 10, 2 blocos 53 SKUs, fora do padrao 22. Novos 24 h: 998 (copias Premium do dia).
+- Export: PV.ctsv() 56.734 caracteres em 1 parte (PV.dump size 58000) -> get_page_text -> robo2112/compact.txt pelo extract.py (registro da sessao) -> hash por secao: so T diferente (2 titulos com espaco duplo: SSS126FT e SSS716CV) -> corrigido -> 12 de 12 iguais. compact_to_tsv.py -> data_2026-12-21.tsv -> build_report.py + extra.json -> recalc 0 erro (52 formulas).
+- Lojas secundarias (px4) no Chrome 595 SEM G3_DAYLIB: adaptador window.G3 = {pj: __G.pj, get: __G.get} (a px4 so usa esses dois). So leitura: MULTIPARTS e GERSON 0 candidato; Magalu 1 "ACIMA - DESCONTO" (so relatorio); acima de 25%: 41; segurados (rascunho + 8%): GERSON 41, MULTIPARTS 40; BELLIPARTS igual 2.278, Premium x 1,0602 718, acima 114, abaixo 76, sem referencia 315, Premium antigo 9. Nada gravado.
+- Entregue: Robo_Precos_UpSeller_2026-12-21.xlsx no chat e por e-mail (conector do Gmail, 21h10, id 1a29b14de791c3d7). Decisoes repetidas ao dono: copias Premium com Natal 29-31% (REGRAS 12 item 24), SSS037VW-MHB4, replicas de 15/12 seguradas, Isadora SSS1306HY, SSS204HD-XH8.
 
 # 68. REPLICA DO SSS080VW (VIRTUS 2023-2026) NAS 6 LOJAS - 1 ANUNCIO POR LOJA, SEM VARIACOES (03/11/2026)
 
