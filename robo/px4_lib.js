@@ -23,7 +23,7 @@
   const sess = r => { if (r && (r.code === 2001 || /validated\.failed/.test(String(r.msg)))) throw new Error('SESSAO DO UPSELLER CAIU (2001)'); return r; };
   const post = async (u, b) => sess(await __G.post(u, b)); const pj = async (u, b) => sess(await G3.pj(u, b)); const get = u => G3.get(u);
   const TGT = { 'FUN100-101': 78.88, 'FUN100-101-LH8': 78.88, 'FUN100-101-MH8': 88.88, 'FUN100-101-XH8': 118.88, 'SSS905RN': 139.99, 'SSS905RN-MH8': 159.99, 'SSS905RN-XH8': 179.99, 'SSS130FT': 178.88, 'SSS130FT-MH8': 198.88, 'SSS130FT-XH8': 218.88 };
-  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS405FD/, /^SSS414FD/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
+  const FORA = [/^SSS510TA/, /^SSS218HD/, /^SSS101FT/, /^SSS044VW/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS037VW/, /^SSS1306HY/, /^SSS405FD/, /^SSS414FD/, /^SSS408FD/, /^FUN977-978/, /^SSS604MS$/, /^SSS055VW$/];
   // 18/12/2026 (README 218): SEGURADOS ate o dono decidir - replicas de 15/12 publicadas no preco do rascunho dele + 8% (REGRAS 12 item 14); chave 'SKU|preco cheio'
   const SEG = { 'SSS901RN|151.09': 1, 'SSS905RN-MH8|181.04': 1, 'SSS905RN|158.65': 1, 'FUN102-103|113.29': 1, 'FUN240-2-LH1|125.8': 1 };
   const SH = { SSS: '1108318', MP: '1223200', GER: '1188127', BEL: '1204662', SSL: '1079313', MG: '1134187' };
@@ -86,7 +86,8 @@
         const row = { pl: 'SP', shopName: shop, shop: shop === 'MULTIPARTS' ? SH.MP : SH.GER, id: String(x.idStr), item: String(x.itemId), sku, t: x.name, price, sale, ref: REF[sku] && REF[sku].ref, fin: REF[sku] && REF[sku].fin };
         if (k === 'ACIMA - DESCONTO') out.apply.push(row); else if (/conferir/.test(k)) out.conferir.push(row);
       }
-      const mg = []; for (let p = 1; p <= 5; p++) { const d = await post('/api/magalu/product/index', { state: 'online', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 }); const Lx = (d.data && d.data.list) || []; mg.push(...Lx); if (Lx.length < 300) break; }
+      // 22/12/2026: MAGALU DESATIVADA PELO DONO ("magalo eu desativei ja , pode tirar das rotinas") - nem le a loja; so com opt.magalu === true
+      const mg = []; if (opt.magalu === true) for (let p = 1; p <= 5; p++) { const d = await post('/api/magalu/product/index', { state: 'online', sortName: 3, sortValue: 0, pageNum: p, pageSize: 300 }); const Lx = (d.data && d.data.list) || []; mg.push(...Lx); if (Lx.length < 300) break; }
       for (const x of mg.filter(x => x.productStatus === 'active')) {
         const sku = String(x.sku || '').trim(), price = c2(x.price), sale = c2(x.salePrice || 0); let k = classify(sku, price, sale, REF, 0);
         if (k === 'ACIMA - DESCONTO' && (price - REF[sku].ref) / REF[sku].ref < 0.01) k = 'no preco (diferenca < 1%)'; add('Magalu', k);

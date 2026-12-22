@@ -90,7 +90,7 @@ window.PV = (() => {
     'SSS507TA': 'HB4', 'FUN152-153': 'HB4',                                 // Toyota Hilux 2005-2011: HB4
     'FUN117-118': 'H8', 'SSS189-190': 'H8', 'SSS1103CT': 'H8', 'SSS907RN': 'H8', 'SSS905RN-V': 'H8', // Versa, Civic 09-11, C4 Pallas, Logan/Sandero 08-13: H11 -> H8
     'FUN249-250': 'H8', 'SSS069VW': 'H8',                                   // Gol / Voyage: H8 (igual ao SSS002VW)
-    'SSS004VW': 'HB4',                                                      // Saveiro G6: HB4, confirmado pelo dono em 15/11/2026 (so a Saveiro 2022 e H8)
+    'SSS004VW': 'HB4', 'SSS022VW': 'HB4',                                   // Saveiro G6: HB4, confirmado pelo dono em 15/11/2026 (so a Saveiro 2022 e H8); 22/12: SSS022VW = Saveiro G6 com botao original, SSS004VW = botao redondo tic tac (Fox / SpaceFox)
     'FUN955-956': 'H27'                                                     // Onix Plus 2020-2021: H27
   };
   const ENCAIXE_CONFIRMAR = { 'SSS036VW': 'Polo 2003-2006: H3 ou HB4, confirmar' };
