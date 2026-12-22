@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 21/12/2026, 07h45)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 21/12/2026, 23h40)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -183,6 +183,7 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 | Reposição dos 8% no ML | **21/12, 24/12 e 25/12 às 09:07 NESTA conversa** (lembretes únicos; dono 19/12: "pode sim") | põe de novo os 8% até 31/12 nos anúncios do ML cujo desconto venceu (seção 4; listas em `FX_ML8_REPOR_1912`) |
 | Fechamento semanal | segunda 07:55 | Excel + PDF por e-mail |
 | Revisão dos pausados (MULTIPARTS e GERSON) | todo dia **10:17 NESTA conversa** (lembrete em cadeia) | 1 SKU pausado por dia, pela ordem de vendas no histórico: foto (fotos do campeão + capas de todos), SKU, tabela e descrição; **o dono decide** se despausa e o que corrigir (05/12: "vc me manda a foto o SKU pausado e descrição eu analiso"). **O lembrete sai TODO dia** (06/12: "me lembra todo dia de vermos isso"): sem resposta do SKU anterior, não manda SKU novo — lembra o que está esperando; sempre com notificação no celular (PushNotification). Nunca despausar/editar/replicar sem a decisão dele. Fila em `FX_PAUSADOS_REVISAO` (README 185.3) |
+| Widget do celular (Android) "UpSeller do dia" | **no fim de CADA rotina desta conversa** e quando o dono responde uma pergunta (desde 21/12) | só mostra: promoções que vencem, robô, fila Premium, pausado esperando e perguntas abertas. Publicar um `data.json` novo no mesmo artefato (link e passo a passo no README 225.3); nunca dado de cliente nem número inventado |
 | Comparação do piloto de recriação | 11/12 | resultado dos 20 recriados x 20 controles |
 
 ---

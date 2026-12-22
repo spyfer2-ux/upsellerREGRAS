@@ -2,6 +2,8 @@
 
 **ANTES DE TUDO: LER O REGRAS.md (raiz do repo) - SO AS REGRAS QUE VALEM HOJE. Este README e o diario (o que foi feito, mecanica, armadilhas).**
 
+**21/12/2026 23h40 - SECAO 225: WIDGET DO CELULAR (ANDROID) "UPSELLER DO DIA" CRIADO (dono: "Consigo criar um widget com algumas funções do upseller?" -> "Widget no celular" -> "Android"): so mostra (promocoes que vencem, robo de precos, fila do Premium, pausado esperando e perguntas abertas); os numeros vem do data.json do artefato, que CADA ROTINA desta conversa publica de novo no fim (passo a passo na 225.3).**
+
 **21/12/2026 21h10 - ROBO DE PRECOS (67.19), RODADO NO CHROME 595 (o do PC principal nao estava ligado): sync 15.576 ids (0 erro); 6 lojas 15.575 (14.168 ativos); 0 corrigivel -> nada gravado; fora da regra 1.416 (ML promo 682, Shopee 354, TikTok 115, 2 blocos 196, PREMIUM_OLD 68, OWNER 1); promocoes acima de 8% 372; px4 so leitura (0 candidato na Shopee). Excel no chat e por e-mail.**
 
 **21/12/2026 16h58 - SECAO 224: SSS440FD (NEW FIESTA 2014-2017) - 10 RASCUNHOS NO TIKTOK SSS LIGHT, SEM PUBLICAR (dono: "REPLIQUE DENTRO DE RASCUNHOS O 440FD" -> escolheu "TikTok em rascunho"); conferidos: SKU, preco 157,04, titulo, 7 fotos, categoria 942344.**
@@ -8387,3 +8389,24 @@ DONO (painel do Chrome 595, aba dele nos rascunhos do ML): "REPLIQUE DENTRO DE R
 - Como (aba do dono no Chrome 595, gerson_lib + robo/rep_lib.js 1512c, sem G3): POST /api/move/batch-collect {ids: os 10 do ML da SS LIGHT, shopIds [1111840], platform mercado} -> 10 rascunhos no TikTok (titulo do ML, variante unica) -> POST form /api/tiktok/product/add montado por REP.tkForm (op 1 = so salva): titulo = os 10 da SSS Shopee (100 a 118 caracteres, nenhum igual aos 1.995 titulos da loja, sem palavra proibida), categoria 942344, Sem Marca, descricao da SSS Shopee em HTML (sem nome de loja), SKU SSS440FD, preco 157,04 (rascunho 145,41 + 8%), estoque 10, 0,85 kg 35x25x25, so as 7 fotos do produto (fora 2HORAS e ENVIO NO MESMO DIA).
 - Conferido pelo edit: 10 de 10 com SKU SSS440FD, 157,04, titulo certo, 7 fotos, categoria 942344; 10 rascunhos na loja, 0 publicado.
 - Para publicar (quando houver vaga - a loja tinha 1.995 de 2.000): POST /api/tiktok/product/batch-publish {ids, anyway false}; depois sync, DEZEMBRO 2 com 8% (promotion-activity/add-product, id 27379420405867439, discount 8) e mapa no produto SSS440FD. Ids: 27379422739240988, ...0990, ...0992, ...0994, ...0996, ...0998, ...1000, ...1002, ...1004, 27379422739241021.
+
+# 225. 21/12/2026 (21H15 A 23H40): WIDGET DO CELULAR (ANDROID) "UPSELLER DO DIA"
+## 225.1 Pedido e o que mostra
+- DONO ~21h10: "Consigo criar um widget com algumas funções do upseller?" -> perguntado com opcoes: "Widget no celular" (tela inicial, so mostra, atualiza quando as rotinas rodam) e "Android".
+- Mostra: folha de calendario com o proximo dia em que promocoes vencem e quantos anuncios; o pausado esperando a decisao dele; a fila do Premium no ML e o proximo lote; o robo de precos do dia; as outras datas que vencem; as perguntas abertas. So mostra: nao grava nada no UpSeller e nao tem botao.
+- Tamanhos: pequeno = promocoes + pausado (o resto rolando); largo, alto e grande = os 4 itens na tela (o grande tambem as outras datas).
+## 225.2 Onde esta
+- Artefato privado do dono "UpSeller do dia": https://claude.ai/artifact/EgT6qGKEcBkZmeeLtwtRkc (tipo "Android widget"; arquivos widget.js, widget.json, preview.json e data.json). A fonte e o proprio artefato (o conteiner da conversa some).
+- Feito com a skill android-widget-builder (check.mjs): "feed": true, sem hosts, sem conector, sem tarefa agendada propria (a tarefa da conta nao alcanca o Chrome; os dados nascem nas rotinas DESTA conversa).
+## 225.3 COMO ATUALIZAR (no fim de CADA rotina desta conversa)
+1. Artifact read (url acima, paths widget.js, widget.json, data.json) e escrever os 3 numa pasta nova em /home/claude (ferramenta de arquivo, nao cp). Se o widget.js mudou em outra conversa, vale o do artefato.
+2. Mudar SO o data.json: "at" = agora em UTC (AAAA-MM-DDThh:mm:ssZ) e a parte da rotina:
+   - Monitor 08:13 e reposicao dos 8% (24/12 e 25/12): promos [{day "AAAA-MM-DD", n (numero ou null), what ate ~28 letras, next ate ~30}] - so datas de hoje em diante.
+   - Premium 08:27: premium {left, batch, nextDay, nextTime}.
+   - Revisao dos pausados 10:17: paused {title, shop, ask} (sem pausado esperando: title vazio) e decisions [{title ate ~26, note ate ~32}] = perguntas feitas ao dono e sem resposta.
+   - Robo 20:57: robot {day, fixed, off (fora da regra)}.
+   - Resposta do dono a uma pergunta: tirar a linha de decisions / paused na hora.
+3. node <skill android-widget-builder>/check.mjs <pasta>: "Kind: hard" = encurtar os textos e rodar de novo; o resto pode ir.
+4. Artifact publish com url (acima), file_path = data.json e root = a pasta (so esse arquivo).
+5. Nunca dado de cliente; nunca numero inventado (sem leitura do dia, deixar o valor e a data antigos). Depois de 2 dias sem atualizar o widget mostra a idade ("ha 2 d").
+- Ao agendar o proximo elo de uma rotina, por no texto: "no fim, atualizar o widget (README 225.3)".
