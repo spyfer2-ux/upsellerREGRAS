@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 22/12/2026, 11h30)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 22/12/2026, 14h15)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
@@ -240,4 +240,5 @@ Da revisão diária dos pausados (decisões do dono): **Kit Kadett / Ipanema 199
 24. **Cópias Premium com desconto herdado do Natal (README 67.18)**: a cópia Premium herda a proporção do desconto do Clássico, com fim em 31/12. 5 cópias da Isadora (SSS743CV 3 a 145,98; SSS743CV-MH3 2 a 165,38) ficaram com 29% a 31% porque o Clássico está na campanha Natal, que acaba em 24/12. Deixo assim ou ponho 8%? (as do "december" da SS LIGHT, 10% a 15% até 03/01, seguem o mesmo padrão)
 25. **SSS004VW × SSS022VW, qual botão em cada SKU** (22/12, perguntado com a foto): SSS022VW = botão original (Saveiro G6) e SSS004VW = redondo tic tac (Fox / SpaceFox)? Nenhum SKU mexido antes da resposta (README 223.6 e 226.6). A compatibilidade e o título "Lente de Vidro" já foram corrigidos em 22/12.
 26. **TikTok SSS LIGHT com vaga** (README 226.4): publicar os 4 produtos que ficaram de fora por falta de vaga — moldura Onix / Prisma MDM361-362 (40,74), kit Clio SSS901RN (151,09), moldura Onix 2020-2022 MDM391-392 (116,64) e kit Aircross SSS905RN-V (160,92), 10 cada = 40, com 8%? Tudo conferido (títulos, fotos, descrição); falta só o OK do dono.
-27. **2 anúncios com informação errada (22/12, vistos na recriação)**: SSS Shopee 58269881743 (SKU FUN240-4 = kit de 4 faróis; o anúncio promete 2 faróis + 2 molduras) e JhonJhon 58219871067 (Uno Vivace FUN240-2-LH1: título "+ Lâmpadas" × descrição "não inclui lâmpada") — o que vai na caixa?
+27. **2 anúncios com informação errada (22/12, vistos na recriação)**: SSS Shopee 58269881743 (SKU FUN240-4 = kit de 4 faróis; o anúncio promete 2 faróis + 2 molduras) e JhonJhon 58219871067 (Uno Vivace FUN240-2-LH1: título "+ Lâmpadas" × descrição "não inclui lâmpada") — o que vai na caixa? A foto do 1º mostra 4 faróis (README 226.8).
+28. **Fotos com a marca "BKR IMPORTS" / logo do Mercado Livre** (README 226.8): 7 fotos em 4 anúncios FUN240-4 da Shopee (3 ativos, 1 pausado) — tirar?
