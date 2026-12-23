@@ -118,10 +118,11 @@
   };
   PX4.txt = () => {
     const o = PX4.out; if (!o) return 'PX4: ' + PX4.st;
-    const lines = ['PRECOS DAS LOJAS SECUNDARIAS (MULTIPARTS, GERSON, BELLIPARTS, Magalu) - ' + PX4.st];
+    const temMG = Object.keys(o.sum).some(k => /^Magalu/.test(k)) || o.apply.some(x => x.pl === 'MG'); // 22/12/2026: a Magalu saiu das rotinas - so aparece no texto quando foi lida (opt.magalu === true)
+    const lines = ['PRECOS DAS LOJAS SECUNDARIAS (MULTIPARTS, GERSON, BELLIPARTS' + (temMG ? ', Magalu' : '') + ') - ' + PX4.st];
     for (const [k, v] of Object.entries(o.sum).sort()) lines.push('  ' + k + ': ' + v);
     const sp = o.apply.filter(x => x.pl === 'SP'), mg = o.apply.filter(x => x.pl === 'MG');
-    lines.push('DESCONTO APLICADO (preco cheio mantido): Shopee ' + sp.filter(x => x.feito).length + ' de ' + sp.length + ' (conferidos por sync: ' + sp.filter(x => x.conf).length + '); Magalu ' + mg.filter(x => x.feito).length + ' de ' + mg.length + ' (conferir no sync de amanha)');
+    lines.push('DESCONTO APLICADO (preco cheio mantido): Shopee ' + sp.filter(x => x.feito).length + ' de ' + sp.length + ' (conferidos por sync: ' + sp.filter(x => x.conf).length + ')' + (temMG ? '; Magalu ' + mg.filter(x => x.feito).length + ' de ' + mg.length + ' (conferir no sync de amanha)' : ''));
     const g = {}; o.conferir.forEach(x => { const k = x.shopName + ' ' + x.sku + ' (ref ' + x.ref + ')'; g[k] = g[k] || []; g[k].push(x.price); });
     if (o.conferir.length) { lines.push('ACIMA DE 25% - CONFERIR SKU/TIPO (nao mexido): ' + o.conferir.length); for (const [k, v] of Object.entries(g).sort((a, b) => b[1].length - a[1].length).slice(0, 25)) lines.push('  ' + k + ' x' + v.length + ' a ' + Math.min(...v) + '-' + Math.max(...v)); }
     if (o.bel.length) { const b = {}; o.bel.forEach(x => { const k = x.sku + ' ' + x.price + ' x ' + x.ref; b[k] = (b[k] || 0) + 1; }); lines.push('BELLIPARTS ACIMA DA SS LIGHT (so relatorio - preco cheio so com ordem do dono): ' + o.bel.length); for (const [k, v] of Object.entries(b).sort((a, c) => c[1] - a[1]).slice(0, 15)) lines.push('  ' + k + ' (' + v + ')'); }
