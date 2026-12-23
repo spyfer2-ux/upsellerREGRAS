@@ -13,7 +13,7 @@
 // NUNCA cria promocao: so depois de 10 vendas na loja (JJ.vendas()) e com o dono avisado.
 (() => {
   const J = window.JJ = window.JJ || {};
-  J.v = '2312b';   // 23/12 tarde: codigo de barras do armazem quando a categoria exige (J.fixBarcode) e sync antes do mapa
+  J.v = '2312c';   // 23/12 tarde: codigo de barras do armazem quando a categoria exige (J.fixBarcode), sync antes do mapa e map-detect com nova tentativa
   J.SH = '1277594'; J.FROM = '1079313';
   J.DIA_MAX = 100;      // dono: 100 anuncios por dia
   J.HORA_MAX = 60;      // devagar: conta nova ("sem bloqueio de conta no ML")
@@ -243,7 +243,16 @@
     // loja nova: a linha do mapa so aparece depois do sync dos anuncios + map-detect (23/12: 0 linhas sem o sync)
     for (let k = 0; k < on.length; k += 40) { await post('/api/mercado/product/sync', { ids: on.slice(k, k + 40).map(s => s.draft).join(',') }); await sl(1.5); }
     await sl(20);
-    try { const md = await pj('/api/product-map-sku/map-detect', { platform: 'mercado', shopList: [Number(J.SH)] }); if (md.code === 0 && md.data) await chk(md.data, 40); } catch (e) { if (fatal(e)) throw e; }
+    // o map-detect e UM por conta: enquanto outro roda (ex.: o do lote Premium) ele volta "Products.SKU_error.The_task_is_processing" no failList
+    // e NAO cria as linhas -> tentar de novo ate a loja nova ter linha para os anuncios do lote
+    for (let t = 0; t < 20; t++) {
+      let busy = false;
+      try { const md = await pj('/api/product-map-sku/map-detect', { platform: 'mercado', shopList: [Number(J.SH)] }); if (md.code === 0 && md.data) { const pm = await chk(md.data, 40); busy = /The_task_is_processing/.test(JSON.stringify((pm && pm.data && pm.data.failList) || '')); } } catch (e) { if (fatal(e)) throw e; }
+      let tot = 0; try { const dd = await pj('/api/product-map-sku/index', { platform: 'mercado', shopList: [Number(J.SH)], pageNum: 1, pageSize: 1, sortName: '0', sortValue: '0' }); tot = Number((dd.data && dd.data.total) || 0); } catch (e) { if (fatal(e)) throw e; }
+      J.S.mapTent = (t + 1) + (busy ? ' ocupado' : '') + ' linhas ' + tot;
+      if (!busy && tot > 0) break;
+      await sl(15);
+    }
     let ok = 0; const bySku = {}; for (const s of on) (bySku[s.sku] = bySku[s.sku] || []).push(s);
     for (const [sku, arr] of Object.entries(bySku)) {
       const src = await J.mlines(J.FROM, sku), dst = await J.mlines(J.SH, sku);
