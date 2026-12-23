@@ -8,12 +8,12 @@
 // entao a lib roda em qualquer Chrome logado, mesmo sem o estado.
 // Uso (aba PROPRIA do UpSeller, depois do gerson_lib + __G.boot() e do prem_lib): eval do arquivo; await JJ.load();
 //   const P = await JJ.plan(100)   -> fila do dia (mais barato primeiro), P.q = itens, P.fora = motivos, P.hoje = ja criados hoje na loja nova
-//   JJ.runBg(P.q)                  -> copia -> casa o rascunho -> confere o rascunho -> publica -> espera -> compatibilidade -> mapa; andamento em JJ.S
+//   JJ.runBg(P.q)                  -> copia -> casa o rascunho -> confere o rascunho -> publica -> espera -> codigo de barras (se a categoria exigir) -> compatibilidade -> mapa; andamento em JJ.S
 //   await JJ.verify()              -> sync + releitura da loja nova: ativos, preco cheio, SEM desconto, compatibilidade
 // NUNCA cria promocao: so depois de 10 vendas na loja (JJ.vendas()) e com o dono avisado.
 (() => {
   const J = window.JJ = window.JJ || {};
-  J.v = '2312a';
+  J.v = '2312b';   // 23/12 tarde: codigo de barras do armazem quando a categoria exige (J.fixBarcode) e sync antes do mapa
   J.SH = '1277594'; J.FROM = '1079313';
   J.DIA_MAX = 100;      // dono: 100 anuncios por dia
   J.HORA_MAX = 60;      // devagar: conta nova ("sem bloqueio de conta no ML")
@@ -127,7 +127,7 @@
           if (i.listingTypeId !== 'gold_special') prob.push('tipo ' + i.listingTypeId);
           if (Math.abs(Number(i.price) - s.price) > 0.005) prob.push('preco ' + i.price + ' x ' + s.price);
           if (String(u.itemSku || '').trim() !== s.sku) prob.push('sku ' + u.itemSku);
-          s.dOff = d.officialStoreId || null; s.fm = s.fm || String(d.fmIdStr || d.fmId || '');
+          s.dOff = d.officialStoreId || null; s.fm = s.fm || String(d.fmIdStr || d.fmId || ''); s.upc = String(u.upc || '');
         }
         s.dOk = prob.length ? 0 : 1; if (prob.length) { s.step = 'RASCUNHO DIFERENTE: ' + prob.join(', '); s.err = 1; bad++; L('rascunho ' + s.item + ' ' + prob.join(', ')); } else ok++;
       } catch (e) { if (fatal(e)) throw e; L('rascunho ' + s.item + ' ' + e.message); }
@@ -157,10 +157,50 @@
       if (!s.draft || !s.pub || (lot != null && s.lot !== lot)) continue;
       const x = byId[s.draft];
       if (x && x.item) { s.newItem = x.item; s.newUp = x.up; s.pst = x.st; s.nPrice = x.price; s.nDisc = x.disc; s.pubErr = null; if (!/^ok/.test(s.step || '')) s.step = 'no ar'; ok++; continue; }
-      const f = fById[s.draft]; if (f) { s.pubErr = f.err || 'falhou'; s.step = 'FALHOU: ' + s.pubErr; s.err = 1; fail++; continue; }
+      const f = fById[s.draft]; if (f && s.rePub && Date.now() - s.rePub < 90000) { wait++; continue; }
+      if (f) { s.pubErr = f.err || 'falhou'; s.step = 'FALHOU: ' + s.pubErr; s.err = 1; fail++; continue; }
       wait++;
     }
     await J.save(); return { ok, fail, wait };
+  };
+  // ---------- D2: categoria que EXIGE codigo de barras (Mercado.Listings.No_fill_barcode_error; visto em 23/12 na Fita de LED MLB189908): o anuncio de origem
+  // nao tem codigo universal e a conta nova nao publica sem ele -> grava no rascunho o CODIGO DE BARRAS DO PRODUTO DO ARMAZEM (o produto em que o
+  // anuncio de origem esta mapeado; padrao da casa "6825..." - os anuncios do PFR22 ja usam o do armazem) e publica de novo. Sem codigo no armazem: fica em Falhou e vai para o dono.
+  J.BAR = J.BAR || {};
+  J.barcodeOf = async (sku) => {
+    if (J.BAR[sku] !== undefined) return J.BAR[sku];
+    let code = '';
+    try {
+      const src = await J.mlines(J.FROM, sku); const ids = [...new Set(src.filter(x => Number(x.mapStatus) === 1 && x.skuId).map(x => String(x.skuId)))];
+      if (ids.length === 1) { const d = await pj('/api/sku/detail-single', { id: ids[0] }); code = String((d.data && d.data.barcode) || '').trim(); }
+    } catch (e) { if (fatal(e)) throw e; }
+    if (!/^\d{12,14}$/.test(code)) code = '';
+    return (J.BAR[sku] = code);
+  };
+  J.setUpc = async (s, code) => {
+    const e = await get('/api/mercado/user-product/edit?id=' + s.draft + A38 + 'dataType=2'); const d = e.data; const u = d.userProductList[0], i = u.itemList[0];
+    const body = {
+      fmId: String(d.fmIdStr || d.fmId), familyCode: d.familyCode, state: 'draft', shopId: Number(d.shopId), siteId: d.siteId, categoryId: d.categoryId, familyName: d.familyName,
+      sourceUrl: '', sourceVideoUrl: '', officialStoreId: d.officialStoreId || null, flexShipping: d.flexShipping,
+      userProductList: [{
+        id: String(u.idStr || u.id), attributes: u.attributes, hasVariation: 0, availableQuantity: u.quantity, itemSku: u.itemSku, sourceVideoUrl: '', upc: String(code), noUpcReasonTxt: '', quantity: u.quantity, mainImage: u.mainImage,
+        itemList: [{ id: String(i.idStr || i.id), channels: i.channels, price: i.price, mshopPrice: i.mshopPrice, listingTypeId: i.listingTypeId, tags: null, conditionInfo: i.conditionInfo, saleTerms: i.saleTerms, preOrder: i.preOrder || 0, description: i.description, shipping: i.shipping, mshopShipping: i.mshopShipping, flexShipping: i.flexShipping }],
+        shippingList: u.shippingList, flexShipping: u.flexShipping
+      }], op: 1
+    };
+    return pj('/api/mercado/user-product/add', body);
+  };
+  J.fixBarcode = async (lot) => {
+    const bad = Object.values(J.st.items).filter(s => s.draft && !s.newItem && /No_fill_barcode/.test(String(s.pubErr || '') + String(s.step || '')) && !s.upcFix && (lot == null || s.lot === lot));
+    let ok = 0, sem = 0; const pub = [];
+    for (const s of bad) {
+      const code = await J.barcodeOf(s.sku);
+      if (!code) { s.step = 'FALHOU: a categoria exige codigo de barras e o produto do armazem nao tem'; sem++; continue; }
+      try { const r = await J.setUpc(s, code); if (r.code === 0) { s.upcFix = code; s.err = 0; s.pubErr = null; s.step = 'publicando'; pub.push(s); ok++; } else { s.step = 'FALHOU: codigo de barras nao gravou: ' + String(r.msg || '').slice(0, 60); L('upc ' + s.item + ' ' + String(r.msg).slice(0, 80)); } } catch (e) { if (fatal(e)) throw e; L('upc ' + s.item + ' ' + e.message); }
+      await sl(0.5);
+    }
+    for (let k = 0; k < pub.length; k += 10) { const part = pub.slice(k, k + 10); const r = await post('/api/mercado/family-product/batch-publish', { ids: part.map(s => s.fm).join(',') }); if (r.code !== 0) L('republicar ' + JSON.stringify(r).slice(0, 140)); part.forEach(s => { s.rePub = Date.now(); }); await sl(4); }
+    await J.save(); return { n: bad.length, ok, sem };
   };
   // ---------- E: compatibilidade igual a da origem (fila do PM, 1 por vez) e conferencia AO VIVO ----------
   J.compat = async (lot) => {
@@ -200,6 +240,9 @@
   };
   J.map = async (lot) => {
     const on = Object.values(J.st.items).filter(s => s.newItem && s.map !== 'ok' && s.map !== 'ja' && (lot == null || s.lot === lot)); if (!on.length) return { n: 0, ok: 0 };
+    // loja nova: a linha do mapa so aparece depois do sync dos anuncios + map-detect (23/12: 0 linhas sem o sync)
+    for (let k = 0; k < on.length; k += 40) { await post('/api/mercado/product/sync', { ids: on.slice(k, k + 40).map(s => s.draft).join(',') }); await sl(1.5); }
+    await sl(20);
     try { const md = await pj('/api/product-map-sku/map-detect', { platform: 'mercado', shopList: [Number(J.SH)] }); if (md.code === 0 && md.data) await chk(md.data, 40); } catch (e) { if (fatal(e)) throw e; }
     let ok = 0; const bySku = {}; for (const s of on) (bySku[s.sku] = bySku[s.sku] || []).push(s);
     for (const [sku, arr] of Object.entries(bySku)) {
@@ -223,7 +266,7 @@
   // ---------- lote em segundo plano ----------
   J.S = J.S || { st: 'parado' };
   J.runBg = (items, opt = {}) => {
-    if (/^(copia|casar|rascunho|publicar|esperar|compat|mapa)/.test(J.S.st)) return 'ja rodando';
+    if (/^(copia|casar|rascunho|publicar|esperar|codigo|compat|mapa)/.test(J.S.st)) return 'ja rodando';
     const lot = opt.lot || (day() + '-' + String(Object.keys(J.st.days).length + 1));
     J.S = { st: 'copia', lot, n: items.length, t0: Date.now() };
     const tt = () => { document.title = 'JJML ' + J.S.st + ' ' + JSON.stringify(J.S.c || J.S.m || '').slice(0, 80); };
@@ -241,6 +284,8 @@
         if (opt.semPublicar) { S.st = 'fim (rascunhos conferidos, nada publicado)'; return; }
         S.st = 'publicar'; S.pub = await J.publish(lot);
         S.st = 'esperar'; for (let t = 0; t < 30; t++) { await sl(8); S.c = await J.check(lot); if (!S.c.wait) break; }
+        S.st = 'codigo de barras'; S.bar = await J.fixBarcode(lot);
+        if (S.bar.ok) { S.st = 'esperar 2'; for (let t = 0; t < 30; t++) { await sl(8); S.c = await J.check(lot); if (!S.c.wait) break; } }
         S.st = 'compat'; S.v = await J.compat(lot); await sl(8); S.vc = await J.vcheck(lot);
         S.st = 'mapa'; S.mp = await J.map(lot);
         for (const s of Object.values(J.st.items)) if (s.lot === lot && s.newItem && !s.err) s.step = 'ok';
