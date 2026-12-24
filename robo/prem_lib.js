@@ -18,7 +18,7 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '2312d';   // 23/12 noite: TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
+  PM.v = '2412a';   // 24/12: PM.fixMap tenta de novo tambem quem ficou "Classico sem mapa" (README 230.3). 2312d (23/12 noite): TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
@@ -284,10 +284,11 @@
     }
     return ok;
   };
-  // conserto do mapa (linha nova que ainda nao tinha aparecido)
+  // conserto do mapa (linha nova que ainda nao tinha aparecido). 24/12 (2412a): entra tambem quem ficou "Classico sem mapa" - a busca do mapa pode nao trazer
+  // a linha do Classico na hora do lote (6 copias da SS LIGHT do FUN217-218-LH3-P em 24/12, com o Classico mapeado desde 17/12); Classico sem mapa de verdade volta com a mesma marca.
   PM.fixMap = async (dia) => {
     dia = dia || day();
-    const its = Object.values(PM.st.items).filter(I => I.day === dia && I.newItem && I.map !== 'ok' && I.map !== 'ja' && I.map !== 'Classico sem mapa');
+    const its = Object.values(PM.st.items).filter(I => I.day === dia && I.newItem && I.map !== 'ok' && I.map !== 'ja');
     const ok = its.length ? await PM.mapItems(its) : 0; await PM.save();
     return { n: its.length, ok, falta: its.filter(I => I.map !== 'ok' && I.map !== 'ja').map(I => I.sku + ' ' + I.map).slice(0, 10) };
   };
