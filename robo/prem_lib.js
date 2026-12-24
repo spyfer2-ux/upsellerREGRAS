@@ -18,7 +18,7 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '2212c';   // 22/12 tarde: + SSS037VW e SSS1306HY nos pausados (README 227.1 e 227.5)
+  PM.v = '2312d';   // 23/12 noite: TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
@@ -117,6 +117,16 @@
   PM.st = PM.st || { items: {}, q: [], days: {}, hours: {} };
   PM.load = async () => { try { const v = await __G.idb.get('PREM_STATE'); if (v) PM.st = JSON.parse(v); } catch (e) { } PM.st.items = PM.st.items || {}; PM.st.q = PM.st.q || []; PM.st.days = PM.st.days || {}; PM.st.hours = PM.st.hours || {}; return PM.st.q.length; };
   PM.save = async () => { try { await __G.idb.set('PREM_STATE', JSON.stringify(PM.st)); } catch (e) { L('save ' + e.message); } };
+  // 23/12/2026 (2312d) - TRAVA ENTRE ABAS. Em 23/12 a aba propria SAIU DO GRUPO do Claude (o painel mudou de janela) mas CONTINUOU RODANDO o lote;
+  // uma 2a aba retomou a mesma fila pelo PREM_STATE e as duas copiaram os mesmos Classicos: 868 copias Premium EM DOBRO (README 229).
+  // navigator.locks vale para todas as abas do mesmo site: so 1 aba roda o PM.runBg; a outra fica com PM.S.st = 'OUTRA ABA RODANDO'.
+  //   await PM.busy()      -> true se ha lote rodando em QUALQUER aba (conferir SEMPRE antes de retomar um lote numa aba nova)
+  //   await PM.info()      -> andamento gravado pela aba que roda (PM_RUN_INFO: t, st, feitos, max, res, dia)
+  //   await PM.stopOther() -> pede para a outra aba parar no fim do lote em andamento (ela olha o PM_STOP a cada lote)
+  const LK = (typeof navigator !== 'undefined' && navigator.locks) ? navigator.locks : null;
+  PM.busy = async () => { if (!LK) return false; const q = await LK.query(); return (q.held || []).some(l => l.name === 'PM_RUN'); };
+  PM.info = async () => { try { return JSON.parse((await __G.idb.get('PM_RUN_INFO')) || 'null'); } catch (e) { return null; } };
+  PM.stopOther = async () => { await __G.idb.set('PM_STOP', String(Date.now())); return 'pedido de parada gravado: a aba que roda para no fim do lote em andamento (conferir com PM.busy())'; };
 
   // ---------- leitura do ML e fila ----------
   PM.readML = async () => {
@@ -316,10 +326,13 @@
     PM.S = { st: 'rodando', t0: Date.now(), feitos: 0, lotes: 0, res: { rasc: 0, noAr: 0, veh: 0, desc: 0, mapa: 0, erro: 0 }, last: '' };
     const tt = () => { document.title = 'PREM ' + PM.S.st + ' ' + PM.S.feitos + '/' + max + ' no ar ' + PM.S.res.noAr + ' erro ' + PM.S.res.erro + ' | ' + (PM.log.slice(-1)[0] || '').slice(9, 120); };
     const iv = setInterval(tt, 4000);
-    (async () => {
+    const info = async () => { try { await __G.idb.set('PM_RUN_INFO', JSON.stringify({ t: Date.now(), st: PM.S.st, feitos: PM.S.feitos, max, res: PM.S.res, last: PM.S.last, dia: PM.st.days[day()] || 0 })); } catch (e) { } };
+    const corpo = async () => {
       try {
         let seguidos = 0;
         while (true) {
+          let stop = 0; try { stop = Number((await __G.idb.get('PM_STOP')) || 0); } catch (e) { }
+          if (stop > PM.S.t0) { PM.S.st = 'parado a pedido de outra aba'; L(PM.S.st); break; }
           const dHoje = PM.st.days[day()] || 0; const hAgora = PM.st.hours[hour()] || 0;
           if (dHoje >= PM.DIA_MAX || PM.S.feitos >= max) { PM.S.st = 'fim (teto do dia)'; break; }
           if (hAgora >= PM.HORA_MAX) { PM.S.last = 'teto da hora: esperando'; await sl(60); continue; }
@@ -331,12 +344,19 @@
           PM.st.days[day()] = (PM.st.days[day()] || 0) + lote.length; PM.st.hours[hour()] = (PM.st.hours[hour()] || 0) + lote.length;
           PM.S.feitos += lote.length; PM.S.lotes++;
           for (const k of Object.keys(PM.S.res)) PM.S.res[k] += r[k] || 0;
-          L('lote ' + PM.S.lotes + ' ' + JSON.stringify(r)); await PM.save();
+          L('lote ' + PM.S.lotes + ' ' + JSON.stringify(r)); await PM.save(); await info();
           seguidos = r.noAr ? 0 : seguidos + 1;
           if (seguidos >= 2) { PM.S.st = 'PAROU: 2 lotes seguidos sem nenhum no ar (ver PM.log)'; break; }
         }
       } catch (e) { PM.S.st = 'PAROU: ' + String(e.message).slice(0, 100); L(PM.S.st); }
-      PM.S.t1 = Date.now(); clearInterval(iv); tt(); await PM.save();
+      PM.S.t1 = Date.now(); clearInterval(iv); tt(); await PM.save(); await info();
+    };
+    (async () => {
+      if (!LK) return corpo();
+      await LK.request('PM_RUN', { ifAvailable: true }, async lock => {
+        if (!lock) { PM.S.st = 'OUTRA ABA RODANDO (nada iniciado aqui; ver PM.info())'; L(PM.S.st); PM.S.t1 = Date.now(); clearInterval(iv); tt(); return; }
+        await corpo();
+      });
     })();
     return 'iniciado (max ' + max + ')';
   };

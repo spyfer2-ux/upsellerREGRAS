@@ -13,7 +13,7 @@
 // NUNCA cria promocao: so depois de 10 vendas na loja (JJ.vendas()) e com o dono avisado.
 (() => {
   const J = window.JJ = window.JJ || {};
-  J.v = '2312c';   // 23/12 tarde: codigo de barras do armazem quando a categoria exige (J.fixBarcode), sync antes do mapa e map-detect com nova tentativa
+  J.v = '2312d';   // 23/12 noite: TRAVA ENTRE ABAS no J.runBg (navigator.locks 'JJ_RUN') + J.busy (README 229: aba que sai do grupo pode continuar rodando)
   J.SH = '1277594'; J.FROM = '1079313';
   J.DIA_MAX = 100;      // dono: 100 anuncios por dia
   J.HORA_MAX = 60;      // devagar: conta nova ("sem bloqueio de conta no ML")
@@ -34,6 +34,9 @@
   J.st = J.st || { items: {}, days: {}, hours: {} };
   J.load = async () => { try { const v = await __G.idb.get('JJML_STATE'); if (v) J.st = JSON.parse(v); } catch (e) { } J.st.items = J.st.items || {}; J.st.days = J.st.days || {}; J.st.hours = J.st.hours || {}; return Object.keys(J.st.items).length; };
   J.save = async () => { try { await __G.idb.set('JJML_STATE', JSON.stringify(J.st)); } catch (e) { L('save ' + e.message); } };
+  // 23/12/2026 (2312d): so 1 aba roda o lote (mesmo motivo do prem_lib 2312d). await J.busy() -> true se ha lote rodando em QUALQUER aba.
+  const LK = (typeof navigator !== 'undefined' && navigator.locks) ? navigator.locks : null;
+  J.busy = async () => { if (!LK) return false; const q = await LK.query(); return (q.held || []).some(l => l.name === 'JJ_RUN'); };
 
   // ---------- leitura (indice do ML, so os campos usados) ----------
   J.list = async (shop, state, ps) => {
@@ -280,7 +283,7 @@
     J.S = { st: 'copia', lot, n: items.length, t0: Date.now() };
     const tt = () => { document.title = 'JJML ' + J.S.st + ' ' + JSON.stringify(J.S.c || J.S.m || '').slice(0, 80); };
     const iv = setInterval(tt, 4000);
-    (async () => {
+    const corpo = async () => {
       const S = J.S;
       try {
         const hAgora = J.st.hours[hour()] || 0, dHoje = J.st.days[day()] || 0;
@@ -301,6 +304,13 @@
         await J.save(); S.st = 'fim';
       } catch (e) { S.st = 'PAROU: ' + String(e.message).slice(0, 120); L(S.st); }
       S.t1 = Date.now(); clearInterval(iv); tt(); await J.save();
+    };
+    (async () => {
+      if (!LK) return corpo();
+      await LK.request('JJ_RUN', { ifAvailable: true }, async lock => {
+        if (!lock) { J.S.st = 'OUTRA ABA RODANDO (nada iniciado aqui)'; L(J.S.st); J.S.t1 = Date.now(); clearInterval(iv); tt(); return; }
+        await corpo();
+      });
     })();
     return 'iniciado lote ' + lot + ' (' + items.length + ')';
   };
