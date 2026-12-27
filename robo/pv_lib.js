@@ -50,7 +50,11 @@ window.PV = (() => {
   const HOLD_408 = 'SSS408FD-MHB4 (era SSS441FD-MHB4, Ecosport) esta a 178,36 e a regra Led daria 138,88: dono decide (01/12/2026)';
   // 10/12/2026: Isadora SSS1306HY - o REGRAS 4 tem a excecao do kit a 699,88, mas o kit mais comum na loja passou a 799,88 (dono decide)
   const HOLD_1306 = 'Isadora SSS1306HY: excecao 699,88 no REGRAS 4 x kit 799,88 mais comum na loja (10/12/2026) - dono decide';
-  const HOLD = { 'Isadora ML|SSS1306HY': HOLD_1306, 'SS LIGHT|SSS408FD': HOLD_408, 'Isadora ML|SSS408FD': HOLD_408, 'SSS Shopee|SSS408FD': HOLD_408, 'JhonJhon Parts|SSS408FD': HOLD_408, 'SSS LIGHT TIKTOK|SSS408FD': HOLD_408, 'ISA TIK TOK|SSS408FD': HOLD_408 };
+  // 26/12/2026 (README 67.24): Isadora FUN100-101-LH8-P - a copia Premium (MLB8244173348, 94,36 sem desconto) do Classico da FAIXA a 89,00
+  // (MLB5654940695, um dos 24 sem desconto por causa da faixa 79,00-85,78). A regra do Premium (modal 96,12 x 0,88/0,83 = 101,91) subiria so a copia;
+  // fica em espera ate o dono decidir os 24 da faixa (REGRAS 12 item 37). Tirar daqui quando ele decidir.
+  const HOLD_FAIXA = 'copia Premium (MLB8244173348, 94,36) do Classico da faixa a 89,00 sem desconto (MLB5654940695): espera a decisao do dono sobre os 24 da faixa (REGRAS 12 item 37)';
+  const HOLD = { 'Isadora ML|SSS1306HY': HOLD_1306, 'SS LIGHT|SSS408FD': HOLD_408, 'Isadora ML|SSS408FD': HOLD_408, 'SSS Shopee|SSS408FD': HOLD_408, 'JhonJhon Parts|SSS408FD': HOLD_408, 'SSS LIGHT TIKTOK|SSS408FD': HOLD_408, 'ISA TIK TOK|SSS408FD': HOLD_408, 'Isadora ML|FUN100-101-LH8-P': HOLD_FAIXA };
   // kit com preco diferente entre lojas DE PROPOSITO (dono): nao entra na aba "Kit preco entre lojas" nem nas decisoes
   // 10/12/2026: lojas em que o robo aplica a regra de preco (REGRAS 10). BELLIPARTS, GERSON e MULTIPARTS ficam de fora: preco cheio so muda
   // com ordem do dono e o desconto das lojas secundarias e da robo/px4_lib.js (REGRAS 4).
