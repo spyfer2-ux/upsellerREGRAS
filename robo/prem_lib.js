@@ -18,13 +18,13 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '2412a';   // 24/12: PM.fixMap tenta de novo tambem quem ficou "Classico sem mapa" (README 230.3). 2312d (23/12 noite): TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
+  PM.v = '2812a';   // 28/12: /^PFR22/ no PM.PAUSED (dono: "PAUSE TODOS PFR22"; README 233). 2412a (24/12): PM.fixMap tenta de novo tambem quem ficou "Classico sem mapa" (README 230.3). 2312d (23/12 noite): TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   PM.END = '2026-12-31';
   PM.DIA_MAX = 1000; PM.HORA_MAX = 300; PM.LOTE = 20;
   // pausados por ordem do dono (REGRAS 8): nunca copiar
-  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS037VW/, /^SSS1306HY/];
+  PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS037VW/, /^SSS1306HY/, /^PFR22/];
   // pausados pelo dono que PODEM ser replicados, mas a copia fica PAUSADA (dono 19/12: "Eles podem ser replicados sim, mas deixa eles pausados"; README 221):
   // o Classico pausado tambem ganha a copia Premium (com compatibilidade, desconto e mapa) e a copia e pausada logo depois de publicar
   PM.PAUSAR = [/^SSS405FD/, /^SSS414FD/];
