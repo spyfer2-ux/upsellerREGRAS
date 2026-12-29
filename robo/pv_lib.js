@@ -63,7 +63,11 @@ window.PV = (() => {
   const OWNER_SKU = { 'SSS432FD-MH8': 'preco do dono confirmado em 10/12: 238,00 + 8% = 257,04 com 8% de desconto (README 199 e 67.15) - o robo nao mexe',
     // 18/12/2026 (README 67.17): 160,43 e o preco do rascunho do dono de 18/11 (README 97.3 e 100); com o kit SSS037VW a 148,88 a regra daria 168,88 - segurado ate ele decidir
     'SSS037VW-MHB4': 'preco do rascunho do dono (160,43; README 97.3 e 100) x regra kit 148,88 + 20 = 168,88: segurado em 18/12/2026, dono decide - o robo nao mexe' };
-  const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88' };
+  // 29/12/2026 (README 234): SSS137FT (kit Toro 2016-2018) - dono: "para 299,99 preco base ... pode jogar os 8% a mais de 299,99 quando a plataforma deixar".
+  //   Shopee e TikTok aceitaram os 8% a mais com 8% de desconto (323,99 -> 298,07 / 298,08); o ML recusou o desconto (credibilidade) e fica a 299,99
+  //   SEM desconto ate aceitar. Kit diferente entre lojas DE PROPOSITO; tirar daqui quando o ML tambem estiver a 323,99 (REGRAS 4).
+  const CROSS_OK = { 'SSS1306HY': 'Isadora ML a 699,88 e as outras 5 lojas a 887,00: intencional (dono 03/11/2026); as versoes Led/Xenon da Isadora seguem 719,88/739,88',
+    'SSS137FT': 'ML a 299,99 sem desconto e Shopee / TikTok a 323,99 com 8% (final 298,07): intencional ate o ML aceitar o desconto sobre os 8% a mais (dono 29/12/2026; REGRAS 4)' };
   // 19/12/2026 (dono: "copiar todos os anuncios pra PREMIUM e aumentar o valor pra que eu ganhe a mesma coisa" / "Ajusta o robo pra essa mudanca
   // primeiro"): no ML cada anuncio Classico (gold_special) ganha uma copia PREMIUM (gold_pro) no mesmo produto, com o preco x 0,88 / 0,83
   // (comissao 12% no Classico x 17% no Premium nos pedidos dele de 20/10 a 19/12 = +6,02%). Regra no robo: preco modal, alvos e 2 blocos
