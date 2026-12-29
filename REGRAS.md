@@ -1,4 +1,4 @@
-# REGRAS ATUAIS — UpSeller do Fernando (atualizado 29/12/2026, 13h30)
+# REGRAS ATUAIS — UpSeller do Fernando (atualizado 29/12/2026, 14h35)
 
 Ler ANTES de qualquer trabalho. Aqui fica só o que vale hoje. Quando o dono muda uma regra, atualizar ESTA página no mesmo dia (e citar a seção do README onde está o histórico). O README continua sendo o diário (o que foi feito, mecânica, armadilhas).
 
