@@ -30,7 +30,34 @@
   const G = window.G3, GG = window.__G;
   if (!G || !GG || !G.mlItem || !G.xItem) throw new Error('RC: carregar gerson_lib (__G.boot) e G3 (__dayBoot) antes');
   const RC = window.RC = window.RC || {};
-  RC.VER = '2026-12-07';
+  RC.VER = '2026-12-29';
+  // 29/12/2026 (README 234.13): em 22 de 34 rascunhos da Shopee o Salvar do editor nao disparou ("rascunho captura sem resposta") porque a
+  // G.capture clicava 1,2 s depois de a tela ficar pronta. Aqui a captura passa a esperar 3,5 s e a clicar de novo se nada for enviado em
+  // 12 s (22 de 22 na retentativa). So troca a funcao em memoria (o G3 do IndexedDB fica como esta); G.__cap0 guarda a original.
+  if (!G.__cap0 && typeof G.capture === 'function' && typeof G.waitFor === 'function' && typeof G.sleep === 'function') {
+    G.__cap0 = G.capture;
+    G.capture = async (url, re, btnText, readyFn, ms = 40000) => {
+      const ifr = document.createElement('iframe'); ifr.style.cssText = 'position:fixed;left:0;top:0;width:1400px;height:900px;opacity:0.01;pointer-events:none;z-index:-1;border:0'; ifr.src = url; document.body.appendChild(ifr);
+      const res = { ok: false };
+      try {
+        const ready = await G.waitFor(() => { const w = ifr.contentWindow; const doc = w && w.document; if (!doc || doc.readyState !== 'complete') return null; return readyFn(doc, w); }, ms);
+        if (!ready) { res.err = 'nao carregou'; return res; }
+        const w = ifr.contentWindow; const P = w.XMLHttpRequest.prototype; const o0 = P.open, s0 = P.send;
+        P.open = function (m, u) { this.__u = u; return o0.apply(this, arguments); };
+        P.send = function (b) { if (re.test(this.__u || '')) { res.u = this.__u; res.b = b; const x = this; x.addEventListener('loadend', () => { res.resp = x.responseText; }); } return s0.apply(this, arguments); };
+        await G.sleep(3500);
+        const find = () => [...w.document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === btnText && !b.disabled);
+        let btn = find(); if (!btn) { res.err = 'sem botao ' + btnText; return res; }
+        btn.click();
+        let got = await G.waitFor(() => res.resp, 12000);
+        if (!got && !res.u) { btn = find(); if (btn) { btn.click(); res.click2 = 1; } }   // o Salvar nao disparou: clica de novo (nada foi enviado ainda)
+        if (!got) got = await G.waitFor(() => res.resp, 25000);
+        res.ok = !!got;
+        if (!got) { res.err = 'sem resposta'; res.modals = [...w.document.querySelectorAll('.ant-modal-wrap')].filter(m => getComputedStyle(m).display !== 'none').map(m => m.textContent.trim().slice(0, 160)).join(' | '); }
+        return res;
+      } finally { await G.sleep(400); ifr.remove(); }
+    };
+  }
   RC.DAYS = 60;            // mais de 60 dias de criacao
   RC.CAP_ML = 40;          // por loja por dia
   RC.CAP_SP = 20;          // por loja por dia (Shopee: contando rascunhos sem publicar e velhos esperando a exclusao; sem o OK do dono, nao cria mais)
