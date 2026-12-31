@@ -17,7 +17,7 @@
 // Parar: VM.S.stop = 1 (para no fim do lote em andamento). So 1 aba roda (navigator.locks 'VM_RUN'): await VM.busy() antes de comecar ou retomar.
 (() => {
   const VM = window.VM = window.VM || {};
-  VM.v = '3112d';   // 3112d: VM.FILAS filas por loja ao mesmo tempo (a criacao e o gargalo: ~1,7 s por anuncio dentro de cada tarefa) e parada por loja contada so com os lotes dela. 3112c: apagar com VM.PAR pedidos ao mesmo tempo (o apagar 1 a 1 levava metade do lote: 20 anuncios = 58 s medidos em 31/12). 3112b: tentativa imediata (no proprio lote) para erro passageiro e para "No candidates" logo depois de apagar; VM.NAO; para a loja se o apagar falhar 8 vezes seguidas
+  VM.v = '3112e';   // 3112e: "bad_request" tambem e passageiro (31/12: com 2 filas por loja ~2% das criacoes voltaram bad_request ou Network_error e passaram na tentativa seguinte); 2 tentativas imediatas (8 s e 20 s); apagar com 3 tentativas; a 2a volta refaz tambem quem ficou em "del falhou". 3112d: VM.FILAS filas por loja ao mesmo tempo (a criacao e o gargalo: ~1,7 s por anuncio dentro de cada tarefa) e parada por loja contada so com os lotes dela. 3112c: apagar com VM.PAR pedidos ao mesmo tempo (o apagar 1 a 1 levava metade do lote: 20 anuncios = 58 s medidos em 31/12). 3112b: tentativa imediata (no proprio lote) para erro passageiro e para "No candidates" logo depois de apagar; VM.NAO; para a loja se o apagar falhar 8 vezes seguidas
   const G = window.__G;
   const sl = ms => new Promise(r => setTimeout(r, ms));
   const day = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -25,6 +25,7 @@
   const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const eom = () => { const d = new Date(Date.now() - 3 * 3600e3); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); };
   const fl2 = x => Math.floor(x * 100 + 1e-6) / 100;
+  const TRANS = /Network|sem resposta|envio|rate|limit|timeout|bad_request|Internal|temporar|50\d/i;   // erro passageiro: tentar de novo
   VM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   VM.FORA = [/^SSS137FT/];            // dono 29/12: no ML o desconto so entra junto com os 8% a mais (REGRAS 4) - fica fora daqui
   VM.OITO = [];                       // ids (texto) que voltam com 8% em vez do preco da foto (ex.: quem estava numa campanha do ML com desconto maior)
@@ -116,7 +117,7 @@
     const it = VM.st.it, fin = VM.st.fin; let vivos = part;
     if (VM.st.adiantar) {
       vivos = part.filter(c => !c.del); VM.S.delF = VM.S.delF || {};
-      const apagar = async (c) => { let r = null; for (let t = 0; t < 2; t++) { try { r = sess(await G.post('/api/mercado/product/delete-promotion', { id: c.id })); } catch (e) { if (/SESSAO/.test(e.message)) throw e; r = { code: -9, msg: String(e) }; } if (r.code === 0) break; await sl(1500); } return r; };
+      const apagar = async (c) => { let r = null; for (let t = 0; t < 3; t++) { try { r = sess(await G.post('/api/mercado/product/delete-promotion', { id: c.id })); } catch (e) { if (/SESSAO/.test(e.message)) throw e; r = { code: -9, msg: String(e) }; } if (r.code === 0) break; await sl(1500 + 2500 * t); } return r; };
       const dels = part.filter(c => c.del);
       for (let k = 0; k < dels.length; k += VM.PAR) {
         const grp = dels.slice(k, k + VM.PAR); const rs = await Promise.all(grp.map(apagar));
@@ -139,8 +140,11 @@
     };
     const res = await criar(vivos);
     // tentativa imediata: erro passageiro (rede / limite / sem resposta) e, adiantando, "No candidates" logo depois de apagar (o ML ainda nao tirou o desconto)
-    const again = vivos.filter(c => !res.okS.has(c.id) && (/Network|sem resposta|envio|rate|limit|timeout/i.test(res.fm[c.id] || '') || (VM.st.adiantar && c.del && /No candidates/i.test(res.fm[c.id] || ''))));
-    if (again.length) { await sl(8000); const r2 = await criar(again); VM.S.retry = (VM.S.retry || 0) + again.length; for (const c of again) { if (r2.okS.has(c.id)) { res.okS.add(c.id); delete res.fm[c.id]; } else if (r2.fm[c.id]) res.fm[c.id] = r2.fm[c.id]; } }
+    for (const espera of [8000, 20000]) {
+      const again = vivos.filter(c => !res.okS.has(c.id) && (TRANS.test(res.fm[c.id] || '') || (VM.st.adiantar && c.del && /No candidates/i.test(res.fm[c.id] || ''))));
+      if (!again.length) break;
+      await sl(espera); const r2 = await criar(again); VM.S.retry = (VM.S.retry || 0) + again.length; for (const c of again) { if (r2.okS.has(c.id)) { res.okS.add(c.id); delete res.fm[c.id]; } else if (r2.fm[c.id]) res.fm[c.id] = r2.fm[c.id]; }
+    }
     for (const c of vivos) { const m = res.fm[c.id] || ''; if (res.okS.has(c.id)) { it[c.id] = { s: 'ok', d: c.deal }; VM.S.ok++; } else if (/No candidates found/i.test(m)) { it[c.id] = { s: 'ja tinha?', m, d: c.deal }; VM.S.jt = (VM.S.jt || 0) + 1; } else { it[c.id] = { s: 'falhou', m: m || 'sem resposta da tarefa', d: c.deal }; VM.S.fail++; } }
     return vivos.filter(c => res.okS.has(c.id)).length;
   };
@@ -159,8 +163,8 @@
   // 2a volta: so os que falharam por erro passageiro (rede / sem resposta) - 1 vez
   const segunda = async () => {
     for (const shop of Object.keys(VM.st.q)) {
-      const again = (VM.st.q[shop] || []).filter(c => { const s = VM.st.it[c.id]; return s && (s.s === 'falhou' || s.s === 'apagado') && /Network|sem resposta|envio|^$/i.test(String(s.m || '')); }).map(c => Object.assign({}, c, { del: 0 }));
-      for (let i = 0; i < again.length && !VM.S.stop; i += VM.LOTE) { const part = again.slice(i, i + VM.LOTE); VM.S.fail -= part.filter(c => VM.st.it[c.id].s === 'falhou').length; await lote(shop, part); await VM.save(); title(); await sl(1500); }
+      const again = (VM.st.q[shop] || []).filter(c => { const s = VM.st.it[c.id]; return s && ((s.s === 'falhou' && TRANS.test(String(s.m || ''))) || s.s === 'apagado' || s.s === 'del falhou'); }).map(c => Object.assign({}, c, { del: VM.st.it[c.id].s === 'del falhou' ? 1 : 0 }));
+      for (let i = 0; i < again.length && !VM.S.stop; i += VM.LOTE) { const part = again.slice(i, i + VM.LOTE); VM.S.fail = Math.max(0, VM.S.fail - part.filter(c => /falhou/.test(VM.st.it[c.id].s)).length); await lote(shop, part); await VM.save(); title(); await sl(1500); }
     }
   };
   VM.runBg = () => {
