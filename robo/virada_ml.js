@@ -17,7 +17,7 @@
 // Parar: VM.S.stop = 1 (para no fim do lote em andamento). So 1 aba roda (navigator.locks 'VM_RUN'): await VM.busy() antes de comecar ou retomar.
 (() => {
   const VM = window.VM = window.VM || {};
-  VM.v = '3112a';
+  VM.v = '3112b';   // 3112b: tentativa imediata (no proprio lote) para erro passageiro e para "No candidates" logo depois de apagar; VM.NAO; para a loja se o apagar falhar 8 vezes seguidas
   const G = window.__G;
   const sl = ms => new Promise(r => setTimeout(r, ms));
   const day = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -28,6 +28,7 @@
   VM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
   VM.FORA = [/^SSS137FT/];            // dono 29/12: no ML o desconto so entra junto com os 8% a mais (REGRAS 4) - fica fora daqui
   VM.OITO = [];                       // ids (texto) que voltam com 8% em vez do preco da foto (ex.: quem estava numa campanha do ML com desconto maior)
+  VM.NAO = [];                        // ids (texto) em que NAO mexer (ex.: os 9 da SS LIGHT na campanha do ML a 10,76% - REGRAS 12 item 57)
   VM.LOTE = 20; VM.KEY = 'FX_VM_STATE'; VM.MAXDIAS = 30;
   VM.S = VM.S || { st: 'parado' }; VM.log = VM.log || [];
   const L = s => { VM.log.push(hms() + ' ' + s); if (VM.log.length > 500) VM.log.shift(); };
@@ -78,8 +79,8 @@
   VM.plan = async (opt) => {
     opt = opt || {}; if (!VM.snapRows) throw new Error('carregar a foto antes: await VM.load(chave)');
     if (await VM.busy()) throw new Error('OUTRA ABA RODANDO');
-    const hoje = day(), fin = opt.fin || VM.fin(); const oito = new Set(VM.OITO.map(String));
-    const cand = VM.snapRows.filter(r => VM.SHOPS[r[2]] && !VM.FORA.some(rx => rx.test(r[3])) && !r[9]);
+    const hoje = day(), fin = opt.fin || VM.fin(); const oito = new Set(VM.OITO.map(String)), nao = new Set(VM.NAO.map(String));
+    const cand = VM.snapRows.filter(r => VM.SHOPS[r[2]] && !VM.FORA.some(rx => rx.test(r[3])) && !r[9] && !nao.has(String(r[0])));
     VM.S = { st: 'sync', pos: {}, ok: 0, fail: 0 }; title();
     if (!opt.semSync) { await VM.syncIds(cand.map(r => r[0])); await sl(60000); }
     VM.S.st = 'lendo'; title();
@@ -118,17 +119,28 @@
       for (const c of part) {
         if (!c.del) { vivos.push(c); continue; }
         let r = null; for (let t = 0; t < 2; t++) { try { r = sess(await G.post('/api/mercado/product/delete-promotion', { id: c.id })); } catch (e) { if (/SESSAO/.test(e.message)) throw e; r = { code: -9, msg: String(e) }; } if (r.code === 0) break; await sl(1500); }
-        if (r.code === 0) { it[c.id] = { s: 'apagado', d: c.deal }; vivos.push(c); } else { it[c.id] = { s: 'del falhou', m: String(r.msg || '').slice(0, 60) }; VM.S.fail++; }
+        VM.S.delF = VM.S.delF || {};
+        if (r.code === 0) { it[c.id] = { s: 'apagado', d: c.deal }; vivos.push(c); VM.S.delF[shop] = 0; } else { it[c.id] = { s: 'del falhou', m: String(r.msg || '').slice(0, 60) }; VM.S.fail++; VM.S.delF[shop] = (VM.S.delF[shop] || 0) + 1; if (VM.S.delF[shop] >= 8) break; }
         await sl(250);
       }
       await VM.save(); await sl(3000);
     }
     if (!vivos.length) return;
-    let r = null; try { r = sess(await G.pj('/api/mercado/product/batch-create-promotion', vivos.map(c => ({ id: c.id, dealPrice: c.deal, promotionStartDate: day(), promotionFinishDate: fin })))); } catch (e) { if (/SESSAO/.test(e.message)) throw e; r = { code: -9, msg: String(e) }; }
-    if (!(r.code === 0 && r.data)) { for (const c of vivos) { it[c.id] = { s: 'falhou', m: ('envio ' + r.code + ' ' + String(r.msg || '')).slice(0, 80), d: c.deal }; VM.S.fail++; } return; }
-    const pm = await chk(r.data, 40); const dd = (pm && pm.data) || {};
-    const okS = new Set((dd.successList || []).map(z => String(z.id))); const fm = {}; for (const z of (dd.failList || [])) fm[String(z.id)] = String(z.msg || '').replace('[Mercado] Errors: ', '').slice(0, 90);
-    for (const c of vivos) { if (okS.has(c.id)) { it[c.id] = { s: 'ok', d: c.deal }; VM.S.ok++; } else if (/No candidates found/i.test(fm[c.id] || '')) { it[c.id] = { s: 'ja tinha?', m: fm[c.id], d: c.deal }; VM.S.jt = (VM.S.jt || 0) + 1; } else { it[c.id] = { s: 'falhou', m: fm[c.id] || 'sem resposta da tarefa', d: c.deal }; VM.S.fail++; } }
+    const criar = async (list) => {
+      let r = null; try { r = sess(await G.pj('/api/mercado/product/batch-create-promotion', list.map(c => ({ id: c.id, dealPrice: c.deal, promotionStartDate: day(), promotionFinishDate: fin })))); } catch (e) { if (/SESSAO/.test(e.message)) throw e; r = { code: -9, msg: String(e) }; }
+      const okS = new Set(), fm = {};
+      if (!(r.code === 0 && r.data)) { for (const c of list) fm[c.id] = ('envio ' + r.code + ' ' + String(r.msg || '')).slice(0, 80); return { okS, fm }; }
+      const pm = await chk(r.data, 40); const dd = (pm && pm.data) || {};
+      for (const z of (dd.successList || [])) okS.add(String(z.id));
+      for (const z of (dd.failList || [])) fm[String(z.id)] = String(z.msg || '').replace('[Mercado] Errors: ', '').slice(0, 90);
+      for (const c of list) if (!okS.has(c.id) && !fm[c.id]) fm[c.id] = 'sem resposta da tarefa';
+      return { okS, fm };
+    };
+    const res = await criar(vivos);
+    // tentativa imediata: erro passageiro (rede / limite / sem resposta) e, adiantando, "No candidates" logo depois de apagar (o ML ainda nao tirou o desconto)
+    const again = vivos.filter(c => !res.okS.has(c.id) && (/Network|sem resposta|envio|rate|limit|timeout/i.test(res.fm[c.id] || '') || (VM.st.adiantar && c.del && /No candidates/i.test(res.fm[c.id] || ''))));
+    if (again.length) { await sl(8000); const r2 = await criar(again); VM.S.retry = (VM.S.retry || 0) + again.length; for (const c of again) { if (r2.okS.has(c.id)) { res.okS.add(c.id); delete res.fm[c.id]; } else if (r2.fm[c.id]) res.fm[c.id] = r2.fm[c.id]; } }
+    for (const c of vivos) { const m = res.fm[c.id] || ''; if (res.okS.has(c.id)) { it[c.id] = { s: 'ok', d: c.deal }; VM.S.ok++; } else if (/No candidates found/i.test(m)) { it[c.id] = { s: 'ja tinha?', m, d: c.deal }; VM.S.jt = (VM.S.jt || 0) + 1; } else { it[c.id] = { s: 'falhou', m: m || 'sem resposta da tarefa', d: c.deal }; VM.S.fail++; } }
   };
   const fila = async (shop) => {
     const q = VM.st.q[shop] || []; let seguidos = 0;
@@ -138,6 +150,7 @@
       if (part.length) { await lote(shop, part); await VM.save(); seguidos = VM.S.ok === ok0 ? seguidos + 1 : 0; }
       VM.S.pos[shop] = Math.min(q.length, i + VM.LOTE); title();
       if (seguidos >= 4) { L('PAROU ' + VM.SHOPS[shop] + ': 4 lotes seguidos sem nenhum aceito'); VM.S.parou = (VM.S.parou || '') + VM.SHOPS[shop] + ' '; break; }
+      if (VM.S.delF && VM.S.delF[shop] >= 8) { L('PAROU ' + VM.SHOPS[shop] + ': apagar falhou 8 vezes seguidas'); VM.S.parou = (VM.S.parou || '') + VM.SHOPS[shop] + ' '; break; }
       await sl(1500);
     }
   };
