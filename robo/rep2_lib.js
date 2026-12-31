@@ -9,13 +9,15 @@
 //   spShops? ['SSS','JJ','MP'], spLogiRef {SSS: idDeUmAnuncioDaLoja, ...}, wh? (id do produto do armazem), mlShops? }
 (() => {
   const R = window.RP2 = window.RP2 || {};
-  R.v = '1812b';
+  R.v = '3112a';   // 31/12: R.END = ultimo dia do mes corrente e promocoes da Shopee pelo prefixo do mes (JAN SSS n, JAN JJ n, JAN GER n, JAN MULTI n); antes DEZ e 2026-12-31 fixos (README 237)
   const A38 = String.fromCharCode(38);
   const sl = s => new Promise(z => setTimeout(z, s * 1000));
   R.sl = sl;
   R.ML = { SSL: '1079313', ISA: '1104549', BEL: '1204662' };
   R.SP = { SSS: '1108318', JJ: '1099666', GER: '1188127', MP: '1223200' };
-  R.END = '2026-12-31';
+  // fim do "Preco com Desconto" do ML = ultimo dia do mes corrente (o ML recusa mais de 30 dias entre inicio e fim: OFFER_RANGE_INVALID, 31/12/2026)
+  R.END = (() => { const d = new Date(Date.now() - 3 * 3600e3); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); })();
+  R.MES = () => ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'][new Date(Date.now() - 3 * 3600e3).getUTCMonth()];
   R.today = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   R.IMG = {
     A2H: 'https://image-product.upseller.cn/online-product/398423/common/2026-11-18/20261118151043417001.jpeg',
@@ -267,10 +269,10 @@
     S.spSt = st; await R.save(k); L(k, 'SP estados ' + JSON.stringify(st) + (Object.keys(S.spFail).length ? ' FALHAS ' + JSON.stringify(Object.values(S.spFail).slice(0, 3)) : ''));
     return st;
   };
-  // 4) promocao: entra nas DEZ da loja que tiverem vaga, com o preco promocional do cfg
+  // 4) promocao: entra nas promocoes DO MES da loja ("<MES> SSS n" etc., em andamento) que tiverem vaga, com o preco promocional do cfg
   R.spPromoRun = async (k) => {
     const C = R.cfg[k]; const S = R.st[k] = R.st[k] || {}; const SH = spShops(C); S.spPromo = S.spPromo || {};
-    const RX = { SSS: /^DEZ SSS \d+$/, JJ: /^DEZ JJ \d+$/, GER: /^DEZ GER \d+$/, MP: /^DEZ MULTI \d+$/ };
+    const M3 = R.MES(); const RX = { SSS: new RegExp('^' + M3 + ' SSS \\d+$'), JJ: new RegExp('^' + M3 + ' JJ \\d+$'), GER: new RegExp('^' + M3 + ' GER \\d+$'), MP: new RegExp('^' + M3 + ' MULTI \\d+$') };
     for (const [sk, sh] of Object.entries(SH)) {
       let todo = Object.entries(S.spIds[sk] || {}).filter(([id]) => !S.spPromo[id]);
       while (todo.length) {

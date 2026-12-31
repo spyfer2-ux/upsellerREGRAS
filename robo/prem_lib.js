@@ -18,10 +18,13 @@
 // IDs de 17 digitos: este arquivo tem o proprio parser (fx) que guarda id, skuId, fmId etc. como texto (o JSON.parse arredonda).
 (() => {
   const PM = window.PM = window.PM || {};
-  PM.v = '2812a';   // 28/12: /^PFR22/ no PM.PAUSED (dono: "PAUSE TODOS PFR22"; README 233). 2412a (24/12): PM.fixMap tenta de novo tambem quem ficou "Classico sem mapa" (README 230.3). 2312d (23/12 noite): TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
+  PM.v = '3112a';   // 31/12: PM.END = ULTIMO DIA DO MES corrente (antes a data fixa 2026-12-31; README 237.2 e REGRAS 4). 2812a (28/12): /^PFR22/ no PM.PAUSED (dono: "PAUSE TODOS PFR22"; README 233). 2412a (24/12): PM.fixMap tenta de novo tambem quem ficou "Classico sem mapa" (README 230.3). 2312d (23/12 noite): TRAVA ENTRE ABAS no PM.runBg (navigator.locks 'PM_RUN') + PM.busy / PM.info / PM.stopOther (README 229)
   const F = PM.F = 0.88 / 0.83;
   PM.SHOPS = { '1079313': 'SSL', '1104549': 'ISA', '1204662': 'BEL' };
-  PM.END = '2026-12-31';
+  // fim do desconto das copias = ultimo dia do mes corrente (Brasilia). O ML recusa "Preco com Desconto" com mais de 30 dias entre o inicio e o fim
+  // (OFFER_RANGE_INVALID, achado em 31/12/2026): do dia 1 ao ultimo dia do mes sempre cabe. Classico com fim mais longe leva o fim dele (I.fin).
+  PM.endOfMonth = () => { const d = new Date(Date.now() - 3 * 3600e3); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10); };
+  PM.END = PM.endOfMonth();
   PM.DIA_MAX = 1000; PM.HORA_MAX = 300; PM.LOTE = 20;
   // pausados por ordem do dono (REGRAS 8): nunca copiar
   PM.PAUSED = [/^SSS044VW/, /^SSS101FT/, /^SSS218HD/, /^SSS510TA/, /^SSS014VW/, /^SSS714CV/, /^SSS1305HY$/, /-XHB4$/, /^FUN205-206/, /^SSS013VW/, /^SSS011VW/, /^SSS036VW/, /^SSS037VW/, /^SSS1306HY/, /^PFR22/];
@@ -169,7 +172,7 @@
       const f = PM.fin(x); if (f.final < 79 && f.final * F >= 79) { fora('cruzaria R$ 79 (frete)'); continue; }
       // 20/12/2026: Classico com desconto ACIMA de 8% que acaba ANTES de 31/12 (ex.: Natal do ML na Isadora, 29-31% ate 24/12): a copia levaria
       // esse desconto ate 31/12 - fica fora ate o dono responder (REGRAS 12 item 24; README 67.18)
-      if (f.ok && Number(x.discountPrice) / Number(x.price) < 0.9195 && f.f && f.f < PM.END) { fora('desconto acima de 8% que acaba antes de 31/12 (dono decide)'); continue; }
+      if (f.ok && Number(x.discountPrice) / Number(x.price) < 0.9195 && f.f && f.f < PM.END) { fora('desconto acima de 8% que acaba antes do fim do mes (dono decide)'); continue; }
       C.push({ id, item: x.itemId, shop: String(x.shopId), sku, pausar: pausar ? 1 : 0, up: x.userProductId, price: Number(x.price), disc: f.ok ? Number(x.discountPrice) : 0, fin: f.ok ? f.f : '', sold: Number(x.soldQuantity || 0), vis: Number(x.visit || 0), ss: skuSold[sku.replace(/-(M|X|L)H(B)?\d+$/, '')] || 0 });
     }
     C.sort((a, b) => (b.sold > 0) - (a.sold > 0) || b.sold - a.sold || b.ss - a.ss || b.vis - a.vis);
