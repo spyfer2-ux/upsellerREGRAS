@@ -15,9 +15,13 @@
 // titulo, descricao nem promocao; pausado continua pausado.
 // MERCADO LIVRE: o MESMO arquivo nao entra nos 2 anuncios da mesma familia (Classico + Premium) - o UpSeller responde sucesso e o 2o fica com a foto
 // velha. Por isso 2 gravacoes: fase 1 = 1 anuncio com a imagem do banco; fase 2 = o irmao com o ENDERECO da foto nova que o 1o ja tem no ML.
+// 31/12/2026 (README 238, SSS208HD): SEM O EDITOR. CP.mlBody(edit) monta o corpo do batch-update igual ao da tela (conferir antes com CP.mlConf(fm): captura o
+// corpo do editor, bloqueia o envio e compara) e CP.mlDir(fm) grava os 2 anuncios da familia de uma vez: o Classico com a imagem A (troca.url) e o Premium
+// com a imagem B (troca.url2 = a MESMA arte em outro arquivo). Trocar linha da descricao junto: st.desc = [{de, para}] (linha exata, 1 vez em cada anuncio).
+// st.nao = [ids] fica fora. CP.runBg({ mlDir: true, mlShops, mlMax }) -> CP.mlVer2(shops).
 window.CP = (() => {
   const G = window.G3, F = G.FIX, GL = window.__G;
-  const CP = { VER: '2026-12-29b', S: { st: 'parado', log: [] }, st: null };
+  const CP = { VER: '2026-12-31a', S: { st: 'parado', log: [] }, st: null };
   const split = s => String(s || '').split('|').filter(Boolean);
   const pj = s => { if (Array.isArray(s)) return s; try { return JSON.parse(s || '[]') || []; } catch (e) { return []; } };
   const say = t => { CP.S.log.push(new Date().toTimeString().slice(0, 8) + ' ' + t); if (CP.S.log.length > 60) CP.S.log.shift(); };
@@ -26,6 +30,16 @@ window.CP = (() => {
   // trocas do trabalho atual: [{ pos, url }] (estado antigo, so da capa, tinha so st.nova)
   const T = () => (CP.st.trocas && CP.st.trocas.length ? CP.st.trocas : [{ pos: 0, url: CP.st.nova }]);
   CP.trocas = T;
+
+  // ---------- troca de linha da descricao (texto puro ou HTML do TikTok): a linha tem que existir 1 vez; {t, err}
+  CP.descNova = (txt) => {
+    const L = (CP.st && CP.st.desc) || []; let s = String(txt == null ? '' : txt); const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cont = (x, y) => (x.match(new RegExp('(^|[\\n>])\\s*' + esc(y) + '\\s*(?=$|[\\n<])', 'g')) || []).length;
+    if (L.length && L.every(r => cont(s, r.de) === 0 && cont(s, r.para) === 1)) return { t: s, ja: true };
+    for (const r of L) { const n = cont(s, r.de); if (n !== 1) return { t: s, err: 'descricao: "' + r.de.slice(0, 30) + '" ' + n + 'x' }; s = s.replace(new RegExp('(^|[\\n>])(\\s*)' + esc(r.de) + '(\\s*)(?=$|[\\n<])'), (m, a, b, c) => a + b + r.para + c); }
+    return { t: s };
+  };
+  const NAO = id => ((CP.st && CP.st.nao) || []).map(String).includes(String(id));
 
   // ---------- imagem do Banco de Midias: pelo nome exato (texto) ou pelo id ({ id })
   CP.midia = async (sel) => {
@@ -199,16 +213,117 @@ window.CP = (() => {
     } finally { await G.sleep(300); const f = document.getElementById('g3ed'); if (f) { f.src = 'about:blank'; await G.sleep(200); f.remove(); } }
   };
 
+  // ---------- MERCADO LIVRE SEM O EDITOR (31/12/2026)
+  // corpo do batch-update montado do GET edit, igual ao que a tela manda (conferido campo a campo em 9 combinacoes loja x SKU)
+  CP.ML_FORA = ['HAS_COMPATIBILITIES', 'ITEM_CONDITION', 'GTIN', 'SELLER_SKU'];   // a tela tira (o GTIN vai no upc, o SKU no itemSku)
+  CP.ML_SIM = ['BRAND', 'PART_NUMBER', 'VEHICLE_TYPE', 'BULB_CONNECTOR_TYPE', 'FOG_LIGHT_MATERIAL', 'LIGHT_TYPE', 'ORIGIN', 'SELLER_PACKAGE_HEIGHT', 'SELLER_PACKAGE_LENGTH', 'SELLER_PACKAGE_WEIGHT', 'SELLER_PACKAGE_WIDTH'];   // conferidos com a tela; outro atributo = recusa (olhar o que a tela faz com ele antes)
+  CP.ML_SEMID = ['FOG_LIGHT_MATERIAL', 'LIGHT_TYPE'];                         // a tela manda so o texto (value_id null)
+  CP.mlBody = (e) => {
+    const conv = arr => arr.filter(a => !CP.ML_FORA.includes(a.id)).map(a => {
+      if (!CP.ML_SIM.includes(a.id)) throw new Error('atributo nao conferido com a tela: ' + a.id);
+      if (/^SELLER_PACKAGE_/.test(a.id)) {   // vem "30" + "cm" ou "30 cm" + values[0].struct {number, unit}
+        const s0 = (a.values && a.values[0] && a.values[0].struct) || {}, m = String(a.value_name == null ? '' : a.value_name).match(/^([\d.,]+)\s*([a-zA-Z]+)?$/) || [];
+        const num = s0.number != null ? Number(s0.number) : Number(String(m[1] || '').replace(',', '.')), un = (typeof a.value_struct === 'string' && a.value_struct) || s0.unit || m[2] || null;
+        if (!(num > 0) || !un) throw new Error('medida da embalagem ' + a.id + ' ' + a.value_name);
+        return { id: a.id, name: a.name, value_name: num, value_struct: un, value_id: '' };
+      }
+      const vid = CP.ML_SEMID.includes(a.id) ? null : (a.value_id == null ? null : a.value_id);
+      return { id: a.id, name: a.name, values: [{ id: vid, name: a.value_name, struct: null }], value_id: vid, value_name: a.value_name, value_struct: null };
+    });
+    const terms = arr => { const o = arr.map(t => t.id === 'WARRANTY_TIME' ? Object.assign({}, t, { value_id: (t.value_struct && t.value_struct.unit) || t.value_id }) : t); if (!o.some(t => t.id === 'MANUFACTURING_TIME')) o.push({ id: 'MANUFACTURING_TIME', name: 'Disponibilidad de stock', value_id: null, value_name: null, value_struct: null, values: null }); return o; };
+    const obj = s => typeof s === 'string' ? JSON.parse(s || '{}') : (s || {});
+    const ship = s => ({ mode: s.mode, logistic_type: s.logistic_type, free_shipping: s.free_shipping, free_methods: [], local_pick_up: s.local_pick_up, costs: s.costs });
+    const b = { fmId: e.fmIdStr || String(e.fmId), familyCode: e.familyCode, state: e.state, shopId: String(e.shopId), siteId: e.siteId, categoryId: e.categoryId, familyName: e.familyName, sourceUrl: e.sourceUrl, sourceVideoUrl: '' };
+    if (e.officialStoreId != null) b.officialStoreId = e.officialStoreId;
+    b.userProductList = (e.userProductList || []).map(u => ({ id: u.idStr || String(u.id), userProductId: u.userProductId, itemSku: u.itemSku, upc: u.upc, mainImage: u.mainImage, attributes: JSON.stringify(conv(pj(u.attributes))), pictures: JSON.stringify(pj(u.pictures).map(p => ({ url: p.url, id: p.id }))),
+      quantity: u.quantity, inventoryItem: u.inventoryItem, isLocationStock: u.isLocationStock, fullQuantity: u.fullQuantity,
+      itemList: (u.itemList || []).map(i => ({ id: i.idStr || String(i.id), channels: i.channels, price: i.price, listingTypeId: i.listingTypeId, tags: i.tags, conditionInfo: i.conditionInfo, saleTerms: JSON.stringify(terms(pj(i.saleTerms))), preOrder: i.preOrder, description: i.description, shipping: JSON.stringify(ship(obj(i.shipping))), flexShipping: u.flexShipping != null ? u.flexShipping : e.flexShipping })),
+      logisticTypeList: u.logisticTypeList, shippingList: u.shippingList }));
+    return b;
+  };
+  const canon = v => {
+    if (typeof v === 'string' && /^[\[{]/.test(v.trim())) { try { v = JSON.parse(v); } catch (e) {} }
+    if (Array.isArray(v)) { const a = v.map(canon); if (a.length && a.every(x => x && typeof x === 'object' && /^[A-Z_0-9]+$/.test(String(x.id || '')) && /[A-Z]/.test(String(x.id || '')))) a.sort((p, q) => String(p.id).localeCompare(String(q.id))); return a; }
+    if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v).sort()) if (v[k] !== undefined) o[k] = canon(v[k]); return o; }
+    return v;
+  };
+  const difs = (a, b, p, o) => { if (o.length > 25) return o; if (a && b && typeof a === 'object' && typeof b === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) difs(a[k], b[k], p + '.' + k, o); } else if (JSON.stringify(a) !== JSON.stringify(b)) o.push(p + ' tela ' + JSON.stringify(a === undefined ? '(nada)' : a).slice(0, 60) + ' x lib ' + JSON.stringify(b === undefined ? '(nada)' : b).slice(0, 60)); return o; };
+  // captura o corpo que a TELA mandaria (o envio e cancelado: nada e gravado) e compara com o CP.mlBody
+  CP.mlConf = async (fm) => {
+    const st = CP.st, Fm = st.antes.ml[fm]; const ed = await F.edOpen(Fm.openId, Fm.fam); if (!ed) return { fm, err: 'editor nao carregou' };
+    const w = ed.ifr.contentWindow, d = w.document; let body = null;
+    try {
+      for (const c of d.querySelectorAll('.ant-modal-wrap .ant-modal-close')) { if (getComputedStyle(c.closest('.ant-modal-wrap')).display !== 'none') c.click(); }
+      await G.sleep(3000); const P = w.XMLHttpRequest.prototype, o1 = P.open, s1 = P.send;
+      P.open = function (m, u) { this.__cu = u; return o1.apply(this, arguments); };
+      P.send = function (b) { if (/check-edit-price|batch-update/.test(this.__cu || '')) { body = b; this.abort(); return; } return s1.call(this, b); };
+      ed.btn.click(); await G.waitFor(() => body, 30000, 300);
+    } finally { await G.sleep(300); const f = document.getElementById('g3ed'); if (f) { f.src = 'about:blank'; await G.sleep(200); f.remove(); } }
+    if (!body) return { fm, err: 'sem corpo' };
+    const e = (await G.get('/api/mercado/user-product/edit?id=' + Fm.openId + '&dataType=2')).data; const df = difs(canon(JSON.parse(body)), canon(CP.mlBody(e)), '', []);
+    st.conf = st.conf || {}; st.conf[Fm.shop] = st.conf[Fm.shop] || { ok: 0, dif: 0 }; st.conf[Fm.shop][df.length ? 'dif' : 'ok']++; await CP.save();
+    return { fm, shop: Fm.shop, n: df.length, dif: df.slice(0, 6) };
+  };
+  // grava a familia inteira de uma vez. opt.ensaio = so monta o corpo (nao envia)
+  CP.mlDir = async (fm, opt) => {
+    opt = opt || {}; const st = CP.st, Fm = st.antes.ml[fm]; const res = { ok: false, at: Date.now(), dir: 1 };
+    if (!Fm || !Fm.ok) { res.err = 'familia fora do plano'; return res; }
+    if (!(st.conf && st.conf[Fm.shop] && st.conf[Fm.shop].ok > 0 && !st.conf[Fm.shop].dif)) { res.err = 'rodar CP.mlConf 1 vez nesta loja antes'; return res; }
+    const e = (await G.get('/api/mercado/user-product/edit?id=' + Fm.openId + '&dataType=2')).data; if (!e) { res.err = 'edit vazio'; return res; }
+    if (String(e.fmIdStr || e.fmId) !== String(fm) || e.state !== 'online') { res.err = 'familia / estado ' + e.state; return res; }
+    const b = CP.mlBody(e); b.op = 2; const ups = b.userProductList; if (ups.length !== Fm.ups.length) { res.err = 'user products ' + ups.length; return res; }
+    const usados = new Set(); const items = [], pulados = [];
+    const ord = ups.slice().sort((x, y) => (x.itemList[0].listingTypeId === 'gold_pro' ? 1 : 0) - (y.itemList[0].listingTypeId === 'gold_pro' ? 1 : 0));
+    for (const up of ord) {
+      const it = up.itemList[0]; const bk = Fm.ups.find(x => x.itemId === String(it.id)); if (!bk || up.itemList.length !== 1) { res.err = 'item fora do plano ' + it.id; return res; }
+      if ((up.itemSku || '').trim() !== st.sku) { res.err = 'sku ' + up.itemSku; return res; }
+      const m = split(up.mainImage), p = JSON.parse(up.pictures); if (m.length !== bk.imgs.length || p.length !== m.length) { res.err = 'fotos ' + m.length + '/' + p.length; return res; }
+      const dn = CP.descNova(it.description); if (dn.err) { res.err = dn.err; return res; }
+      const velha = T().every(t => m[t.pos] === bk.imgs[t.pos]); const nova = T().every(t => m[t.pos] !== bk.imgs[t.pos]);
+      if (nova && dn.ja) { pulados.push(String(it.id)); continue; }
+      if (!velha && !nova) { res.err = 'foto atual diferente do backup'; return res; }
+      it.description = dn.t;
+      if (velha) for (const t of T()) { let u = it.listingTypeId === 'gold_pro' && t.url2 ? t.url2 : t.url; if (usados.has(u)) u = u === t.url ? t.url2 : t.url; if (!u || usados.has(u)) { res.err = 'falta a imagem B da posicao ' + t.pos; return res; } usados.add(u); m[t.pos] = u; p[t.pos] = { url: u, id: null }; }
+      up.mainImage = m.join('|'); up.pictures = JSON.stringify(p); items.push(String(it.id));
+    }
+    res.items = items; res.pulados = pulados; if (!items.length) { res.ok = true; res.nada = true; return res; }
+    if (opt.ensaio) { res.corpo = b; res.err = 'ensaio'; return res; }
+    const j = await PV.postJson('/api/mercado/user-product/batch-update', b); res.resp = JSON.stringify(j).slice(0, 200); if (!j || j.code !== 0) { res.err = 'batch-update ' + res.resp; return res; }
+    const key = typeof j.data === 'string' ? j.data : (j.data && (j.data.uuid || j.data.key || j.data.processKey)); res.key = key || null; if (!key) { res.err = 'sem chave'; return res; }
+    const pr = await CP.proc(key, 90000); const pm = pr.pm || {}; const dd = pm.data || {}; const fails = dd.failList || [];
+    res.pm = { done: pr.done, total: pm.totalNum, num: pm.num, ok: (dd.successList || []).length, fail: fails.length, msg: fails.map(x => String(x.msg || '')).join(' | ').slice(0, 300) };
+    res.ok = pr.done && !fails.length && !(Number(pm.failNum) > 0); if (!res.ok) res.err = 'processo ' + JSON.stringify(res.pm).slice(0, 260); return res;
+  };
+  // conferencia depois do sync: 2 fotos com id novo, as outras com o mesmo id, descricao nova, preco, tipo e estado iguais; nova = assinatura perto da referencia
+  CP.mlVer2 = async (shops, waitMs) => {
+    const st = CP.st; const fams = Object.values(st.antes.ml).filter(f => st.exec.ml[f.fm] && st.exec.ml[f.fm].dir && (!shops || shops.includes(f.shop))); const pend = fams.filter(f => !f.ups.every(u => st.ver['ml' + u.itemId] && st.ver['ml' + u.itemId].ok));
+    const ids = []; pend.forEach(f => f.ups.forEach(u => ids.push(u.itemId))); for (let i = 0; i < ids.length; i += 40) await PV.post('/api/mercado/product/sync', { ids: ids.slice(i, i + 40).join(',') }); if (ids.length) await G.sleep(waitMs || 30000);
+    const out = { familias: fams.length, relidas: pend.length, itensOk: 0, falta: [] };
+    for (const f of pend) {
+      const d = (await G.get('/api/mercado/user-product/edit?id=' + f.openId + '&dataType=2')).data || {};
+      for (const u of (d.userProductList || [])) {
+        const it = (u.itemList || [])[0] || {}; const iid = String(it.idStr || it.id); const bk = f.ups.find(x => x.itemId === iid); if (!bk) continue; const pics = pj(u.pictures);
+        const r = { iid, mlb: it.itemId, lt: it.listingTypeId, n: pics.length, st: it.productStatus, price: it.price, disc: it.discountPrice, pos: {} };
+        for (const t of T()) { const p = pics[t.pos] || {}; r.pos[t.pos] = { id: p.id, url: p.url, idNovo: !!p.id && p.id !== (bk.pics[t.pos] || {}).id }; }
+        r.idNovo = T().every(t => r.pos[t.pos].idNovo); r.resto = pics.every((p, k) => T().some(t => t.pos === k) || (bk.pics[k] && p.id === bk.pics[k].id)); r.descOk = !(st.desc || []).length || !!CP.descNova(it.description).ja;
+        r.ok = r.n === bk.imgs.length && r.idNovo && r.resto && r.descOk && r.st === bk.st && r.price === bk.price; st.ver['ml' + iid] = r;
+      }
+    }
+    for (const f of fams) for (const u of f.ups) { const v = st.ver['ml' + u.itemId]; if (v && v.ok) out.itensOk++; else out.falta.push(f.shop.slice(0, 3) + ' ' + u.mlb + ' ' + (v ? ('n' + v.n + ' foto' + (v.idNovo ? 1 : 0) + ' resto' + (v.resto ? 1 : 0) + ' desc' + (v.descOk ? 1 : 0) + ' ' + v.st + ' ' + v.price) : 'sem leitura')); }
+    await CP.save(); return out;
+  };
+
   // ---------- SHOPEE: Editar em Massa (batch-edit-index -> buildSaveItem -> save-batch-edit), uma loja por vez
   CP.spStore = async (shop, onlyIds) => {
-    const st = CP.st; const rows = st.antes.sp.filter(x => x.shop === shop && !(st.exec.sp[x.id] && st.exec.sp[x.id].ok) && (!onlyIds || onlyIds.includes(x.id)));
+    const st = CP.st; const rows = st.antes.sp.filter(x => x.shop === shop && !NAO(x.id) && !(st.exec.sp[x.id] && st.exec.sp[x.id].ok) && (!onlyIds || onlyIds.includes(x.id)));
     if (!rows.length) return { n: 0 };
     const d = await PV.postJson('/api/shopee/product/batch-edit-index', rows.map(x => x.id)); const items = [], skip = {};
     for (const p of (d.data || [])) {
       const id = String(p.idStr || p.id); const bk = rows.find(y => y.id === id); const imgs = split(p.mainImage);
       const why = !bk ? 'fora do plano' : (p.itemSku || '').trim() !== st.sku ? 'sku ' + p.itemSku : p.hasVariation ? 'variacao' : imgs.length !== bk.imgs.length ? 'fotos ' + imgs.length : T().some(t => t.pos >= imgs.length) ? 'sem a posicao pedida' : !T().every(t => imgs[t.pos] === bk.imgs[t.pos]) ? 'foto atual diferente do backup' : T().some(t => imgs.indexOf(t.url) >= 0) ? 'ja tem a nova' : '';
       if (why) { skip[id] = why; continue; }
-      const it = GL.buildSaveItem(p, { newTitle: p.name, newDesc: p.description, newSku: '' }); T().forEach(t => { imgs[t.pos] = t.url; }); it.mainImage = imgs.join('|'); items.push(it);
+      const dn = CP.descNova(p.description); if (dn.err) { skip[id] = dn.err; continue; }
+      const it = GL.buildSaveItem(p, { newTitle: p.name, newDesc: dn.t, newSku: '' }); T().forEach(t => { imgs[t.pos] = t.url; }); it.mainImage = imgs.join('|'); items.push(it);
     }
     const res = { n: items.length, skip };
     if (!items.length) return res;
@@ -232,16 +347,16 @@ window.CP = (() => {
   // conferencia da Shopee: sync + releitura; trocou = foto das posicoes pedidas com arquivo diferente do de antes e contagem igual
   // (a Shopee da arquivo novo tambem para as fotos que ficaram: a prova de QUAL foto entrou e a assinatura - CP.fotoNova)
   CP.spVer = async (shop, waitMs) => {
-    const st = CP.st; const rows = st.antes.sp.filter(x => x.shop === shop);
+    const st = CP.st; const rows = st.antes.sp.filter(x => x.shop === shop && !NAO(x.id) && (!st.soVer || st.soVer.includes(x.id)));
     const s = await PV.post('/api/shopee/product/sync', { ids: rows.map(x => x.id).join(',') }); await G.sleep(waitMs || 20000);
     const d = await PV.postJson('/api/shopee/product/batch-edit-index', rows.map(x => x.id)); const idx = {};
     for (const ps of ['NORMAL', 'UNLIST', 'BANNED', 'REVIEWING']) { const q = await PV.post('/api/shopee/product/index', { state: 'online', productState: ps, sortName: 3, sortValue: 0, pageNum: 1, pageSize: 300, searchType: 4, searchValue: st.sku, vagueSearchType: 0 }); ((q.data && q.data.list) || []).forEach(it => { idx[String(it.idStr || it.id)] = { st: it.productStatus, price: it.price, sale: it.salePrice, promo: it.isPromotion }; }); }
     const out = { sync: s.code, ok: 0, falta: [], estado: [] };
     for (const p of (d.data || [])) {
       const id = String(p.idStr || p.id); const bk = rows.find(y => y.id === id); const imgs = split(p.mainImage); const now = idx[id] || {};
-      const trocou = imgs.length === bk.imgs.length && T().every(t => imgs[t.pos] !== bk.imgs[t.pos]); const igual = now.st === bk.st && now.price === bk.price && now.sale === bk.sale;
-      st.ver['sp' + id] = { imgs, st: now.st, price: now.price, sale: now.sale, trocou, igual };
-      if (trocou) { out.ok++; st.exec.sp[id] = Object.assign(st.exec.sp[id] || {}, { ok: true }); } else out.falta.push(id);
+      const trocou = imgs.length === bk.imgs.length && T().every(t => imgs[t.pos] !== bk.imgs[t.pos]); const igual = now.st === bk.st && now.price === bk.price && now.sale === bk.sale; const dv = CP.descNova(p.description), descOk = !(st.desc || []).length || !!dv.ja;
+      st.ver['sp' + id] = { imgs, st: now.st, price: now.price, sale: now.sale, trocou, igual, descOk };
+      if (trocou && descOk) { out.ok++; st.exec.sp[id] = Object.assign(st.exec.sp[id] || {}, { ok: true }); } else out.falta.push(id);
       if (!igual) out.estado.push(id + ' ' + now.st + ' ' + now.price + ' ' + now.sale);
     }
     await CP.save(); return out;
@@ -256,6 +371,7 @@ window.CP = (() => {
     const imgs = split(b.d.imgUrl);
     const why = !bk ? 'fora do plano' : (b.d.itemSku || '').trim() !== st.sku ? 'sku ' + b.d.itemSku : b.d.hasVariation ? 'variacao' : imgs.length !== bk.imgs.length ? 'fotos ' + imgs.length : T().some(t => t.pos >= imgs.length) ? 'sem a posicao pedida' : !T().every(t => imgs[t.pos] === bk.imgs[t.pos]) ? 'foto atual diferente do backup' : T().some(t => imgs.indexOf(t.url) >= 0) ? 'ja tem a nova' : '';
     if (why) { res.err = why; return res; }
+    const dn = CP.descNova(b.o.description); if (dn.err) { res.err = dn.err; return res; } b.o.description = dn.t;
     T().forEach(t => { imgs[t.pos] = t.url; }); b.o.imgUrl = imgs.join('|');
     const r = await G.post('/api/tiktok/product/add', b.o); res.code = r.code;
     if (r.code !== 0) { res.err = 'add ' + JSON.stringify(r).slice(0, 180); return res; }
@@ -272,7 +388,12 @@ window.CP = (() => {
       const st = CP.st;
       try {
         if (o.sp) for (const shop of [...new Set(st.antes.sp.map(x => x.shop))]) { if (S.stop) break; if (o.spSkip && o.spSkip.includes(shop)) continue; S.fase = 'Shopee ' + shop; const r = await CP.spStore(shop); say(S.fase + ' ' + JSON.stringify(r).slice(0, 260)); }
-        if (o.tk) for (const x of st.antes.tk) { if (S.stop) break; if (st.exec.tk[x.id] && st.exec.tk[x.id].ok) continue; S.fase = 'TikTok ' + x.id; let r; try { r = await CP.tkOne(x.id); } catch (e) { r = { ok: false, err: 'exc ' + e.message }; } st.exec.tk[x.id] = r; await CP.save(); say(S.fase + ' ' + (r.ok ? 'ok' : r.err)); }
+        if (o.tk) for (const x of st.antes.tk) { if (S.stop) break; if (NAO(x.id) || (st.exec.tk[x.id] && st.exec.tk[x.id].ok)) continue; S.fase = 'TikTok ' + x.id; let r; try { r = await CP.tkOne(x.id); } catch (e) { r = { ok: false, err: 'exc ' + e.message }; } st.exec.tk[x.id] = r; await CP.save(); say(S.fase + ' ' + (r.ok ? 'ok' : r.err)); }
+        if (o.mlDir) {
+          const jobs = Object.values(st.antes.ml).filter(f => f.ok && (!o.mlShops || o.mlShops.includes(f.shop)) && !(st.exec.ml[f.fm] && st.exec.ml[f.fm].ok) && !f.ups.every(u => st.ver['ml' + u.itemId] && st.ver['ml' + u.itemId].ok));
+          S.mlTot = jobs.length; S.mlN = 0; let seguidas = 0;
+          for (const f of jobs) { if (S.stop) break; if (o.mlMax && S.mlN >= o.mlMax) { S.limite = true; break; } S.fase = 'ML ' + f.shop + ' ' + f.ups[0].mlb; let r; try { r = await CP.mlDir(f.fm); } catch (e) { r = { ok: false, dir: 1, err: 'exc ' + e.message }; } delete r.corpo; st.exec.ml[f.fm] = r; await CP.save(); S.mlN++; say(S.fase + ' ' + (r.ok ? 'ok' : r.err)); seguidas = r.ok ? 0 : seguidas + 1; if (seguidas >= 3) throw new Error('3 falhas seguidas: ' + r.err); await G.sleep(o.pausa || 700); }
+        }
         // MERCADO LIVRE em 2 fases (29/12): o ML nao aceita o MESMO arquivo nos 2 anuncios da mesma familia (Classico + Premium) - a 2a troca nao pega.
         //   fase 1 = 1 anuncio por familia com a imagem do banco (o Classico, se houver); conferir com CP.mlVerAll();
         //   fase 2 = o irmao recebe o ENDERECO da foto nova que o 1o ja tem no ML (o ML baixa a copia dele e cria outra foto).
@@ -353,7 +474,7 @@ window.CP = (() => {
   CP.tkVer = async () => {
     const st = CP.st; const out = { ok: 0, falta: [] };
     await PV.post('/api/tiktok/product/sync', { ids: st.antes.tk.map(x => x.id).join(',') }); await G.sleep(15000);
-    for (const x of st.antes.tk) { const v = (await G.get('/api/tiktok/product/edit?id=' + x.id)).data || {}; const im = split(v.imgUrl); const r = { imgs: im, st: v.productStatus, state: v.state, price: v.price, trocou: im.length === x.imgs.length && im.every((u, k) => T().some(t => t.pos === k) ? tkKey(u) !== tkKey(x.imgs[k]) : tkKey(u) === tkKey(x.imgs[k])) }; st.ver['tk' + x.id] = r; if (r.trocou) out.ok++; else out.falta.push(x.id + ' n' + im.length + ' ' + v.state + '/' + v.productStatus); }
+    for (const x of st.antes.tk) { const v = (await G.get('/api/tiktok/product/edit?id=' + x.id)).data || {}; const im = split(v.imgUrl); const r = { imgs: im, st: v.productStatus, state: v.state, price: v.price, trocou: im.length === x.imgs.length && im.every((u, k) => T().some(t => t.pos === k) ? tkKey(u) !== tkKey(x.imgs[k]) : tkKey(u) === tkKey(x.imgs[k])) }; r.descOk = !(st.desc || []).length || !!CP.descNova(v.description).ja; st.ver['tk' + x.id] = r; if (r.trocou && r.descOk) out.ok++; else out.falta.push(x.id + ' n' + im.length + ' ' + v.state + '/' + v.productStatus); }
     await CP.save(); return out;
   };
   return CP;
