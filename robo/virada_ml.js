@@ -17,7 +17,7 @@
 // Parar: VM.S.stop = 1 (para no fim do lote em andamento). So 1 aba roda (navigator.locks 'VM_RUN'): await VM.busy() antes de comecar ou retomar.
 (() => {
   const VM = window.VM = window.VM || {};
-  VM.v = '3112e';   // 3112e: "bad_request" tambem e passageiro (31/12: com 2 filas por loja ~2% das criacoes voltaram bad_request ou Network_error e passaram na tentativa seguinte); 2 tentativas imediatas (8 s e 20 s); apagar com 3 tentativas; a 2a volta refaz tambem quem ficou em "del falhou". 3112d: VM.FILAS filas por loja ao mesmo tempo (a criacao e o gargalo: ~1,7 s por anuncio dentro de cada tarefa) e parada por loja contada so com os lotes dela. 3112c: apagar com VM.PAR pedidos ao mesmo tempo (o apagar 1 a 1 levava metade do lote: 20 anuncios = 58 s medidos em 31/12). 3112b: tentativa imediata (no proprio lote) para erro passageiro e para "No candidates" logo depois de apagar; VM.NAO; para a loja se o apagar falhar 8 vezes seguidas
+  VM.v = '3112f';   // 3112f: desconto SEM data de fim, status candidate e SEM nome de campanha = estado velho do indice (31/12: 6 de 14.836 estavam sem desconto e contavam como "com"): nao vale como desconto no plan, e o verify confere cada um pelo edit; VM.refazer() recria so quem ficou sem (depois do verify). 3112e: "bad_request" tambem e passageiro (31/12: com 2 filas por loja ~2% das criacoes voltaram bad_request ou Network_error e passaram na tentativa seguinte); 2 tentativas imediatas (8 s e 20 s); apagar com 3 tentativas; a 2a volta refaz tambem quem ficou em "del falhou". 3112d: VM.FILAS filas por loja ao mesmo tempo (a criacao e o gargalo: ~1,7 s por anuncio dentro de cada tarefa) e parada por loja contada so com os lotes dela. 3112c: apagar com VM.PAR pedidos ao mesmo tempo (o apagar 1 a 1 levava metade do lote: 20 anuncios = 58 s medidos em 31/12). 3112b: tentativa imediata (no proprio lote) para erro passageiro e para "No candidates" logo depois de apagar; VM.NAO; para a loja se o apagar falhar 8 vezes seguidas
   const G = window.__G;
   const sl = ms => new Promise(r => setTimeout(r, ms));
   const day = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -60,7 +60,7 @@
     }
     return rows;
   };
-  const st1 = x => { const p = Number(x.price), d = Number(x.discountPrice || 0), f = String(x.promotionFinishDate || '').slice(0, 10), ps = String(x.promotionStatus || ''); const has = d > 0 && d < p - 0.004 && (!f || f >= day()); const igual = d > 0 && Math.abs(d - p) < 0.005 && ps === 'started' && f >= day(); return { p, d, f, ps, has, igual }; };
+  const st1 = x => { const p = Number(x.price), d = Number(x.discountPrice || 0), f = String(x.promotionFinishDate || '').slice(0, 10), ps = String(x.promotionStatus || ''); const velho = d > 0 && !f && ps === 'candidate' && !String((x.priceInfoVo || {}).promotionName || ''); const has = d > 0 && d < p - 0.004 && (!f || f >= day()) && !velho; const igual = d > 0 && Math.abs(d - p) < 0.005 && ps === 'started' && f >= day(); return { p, d, f, ps, has, igual, velho }; };
   VM.syncIds = async (ids, pause) => { let n = 0; for (let i = 0; i < ids.length; i += 100) { try { sess(await G.post('/api/mercado/product/sync', { ids: ids.slice(i, i + 100).join(',') })); } catch (e) { if (/SESSAO/.test(e.message)) throw e; } n += Math.min(100, ids.length - i); VM.S.sync = n + '/' + ids.length; if (i % 1000 === 0) title(); await sl(pause || 1200); } return n; };
   VM.edit = async (id, item) => { const e = await G.get('/api/mercado/user-product/edit?id=' + id + '&dataType=2'); if (e.code !== 0) return null; for (const u of (e.data.userProductList || [])) for (const i of (u.itemList || [])) if (String(i.itemId) === String(item)) return { p: Number(i.price), d: Number(i.discountPrice || 0) }; return null; };
 
@@ -161,9 +161,9 @@
     }
   };
   // 2a volta: so os que falharam por erro passageiro (rede / sem resposta) - 1 vez
-  const segunda = async () => {
+  const segunda = async (so) => {
     for (const shop of Object.keys(VM.st.q)) {
-      const again = (VM.st.q[shop] || []).filter(c => { const s = VM.st.it[c.id]; return s && ((s.s === 'falhou' && TRANS.test(String(s.m || ''))) || s.s === 'apagado' || s.s === 'del falhou'); }).map(c => Object.assign({}, c, { del: VM.st.it[c.id].s === 'del falhou' ? 1 : 0 }));
+      const again = (VM.st.q[shop] || []).filter(c => { const s = VM.st.it[c.id]; if (so && !so.has(c.id)) return false; return s && ((s.s === 'falhou' && TRANS.test(String(s.m || ''))) || s.s === 'apagado' || s.s === 'del falhou'); }).map(c => Object.assign({}, c, { del: VM.st.it[c.id].s === 'del falhou' ? 1 : 0 }));
       for (let i = 0; i < again.length && !VM.S.stop; i += VM.LOTE) { const part = again.slice(i, i + VM.LOTE); VM.S.fail = Math.max(0, VM.S.fail - part.filter(c => /falhou/.test(VM.st.it[c.id].s)).length); await lote(shop, part); await VM.save(); title(); await sl(1500); }
     }
   };
@@ -178,13 +178,25 @@
     });
     return 'lancado';
   };
+  // recria (sem apagar) so quem o verify achou sem desconto; "No candidates found" logo depois de apagar = o ML ainda nao liberou o anuncio: esperar 15 a 60 min e chamar de novo
+  VM.refazer = (ids) => {
+    const l = (ids || VM.semIds || []).map(String); if (!l.length) return 'nada';
+    navigator.locks.request('VM_RUN', { ifAvailable: true }, async lock => {
+      if (!lock) { VM.S.st = 'OUTRA ABA RODANDO'; title(); return; }
+      VM.S = Object.assign({}, VM.S, { st: 'refazendo', stop: 0, ok: 0, fail: 0, jt: 0 }); title(); const S0 = new Set(l);
+      for (const s of Object.keys(VM.st.q)) for (const c of VM.st.q[s]) if (S0.has(c.id)) VM.st.it[c.id] = { s: 'apagado', d: c.deal };
+      try { await segunda(S0); VM.S.st = 'fim'; } catch (e) { VM.S.st = 'PAROU ' + String(e && e.message || e).slice(0, 120); }
+      await VM.save(); title(); L('refeitos ' + l.length + ' ok ' + VM.S.ok + ' No candidates ' + (VM.S.jt || 0) + ' falha ' + VM.S.fail);
+    });
+    return 'lancado';
+  };
   VM.resumo = () => { const c = {}, m = {}; for (const v of Object.values((VM.st || {}).it || {})) { c[v.s] = (c[v.s] || 0) + 1; if (v.s !== 'ok') { const k = String(v.m || '').slice(0, 50); m[k] = (m[k] || 0) + 1; } } return { S: VM.S, c, m }; };
   // conferencia por sync + releitura do indice ("IGUAL" conta como com desconto; amostra pelo edit se quiser certeza)
   VM.verify = async () => {
     const ids = Object.keys(VM.st.it || {}); if (!ids.length) return { n: 0 };
     VM.S.st = 'conferindo'; title(); await VM.syncIds(ids); await sl(75000);
-    const cur = await VM.readML(); const res = { n: ids.length, com: 0, igual: 0, sem: 0, naoAtivo: 0, fimErrado: 0, semLista: [] };
-    for (const id of ids) { const x = cur.get(id); if (!x) { res.naoAtivo++; continue; } const s = st1(x); if (s.has) { res.com++; if (s.f && s.f !== VM.st.fin) res.fimErrado++; } else if (s.igual) res.igual++; else { res.sem++; if (res.semLista.length < 60) res.semLista.push(VM.SHOPS[String(x.shopId)] + ' ' + String(x.itemSku || '') + ' ' + x.itemId + ' ' + (VM.st.it[id].s || '') + ' ' + String(VM.st.it[id].m || '').slice(0, 40)); } }
+    const cur = await VM.readML(); const res = { n: ids.length, com: 0, igual: 0, sem: 0, naoAtivo: 0, fimErrado: 0, velho: 0, semLista: [] }; VM.semIds = [];
+    for (const id of ids) { const x = cur.get(id); if (!x) { res.naoAtivo++; continue; } const s = st1(x); if (s.has) { res.com++; if (s.f && s.f !== VM.st.fin) res.fimErrado++; } else if (s.igual) res.igual++; else { if (s.velho) { res.velho++; const e = await VM.edit(id, x.itemId); if (e && e.d > 0 && e.d < e.p - 0.004) { res.com++; continue; } } res.sem++; VM.semIds.push(id); if (res.semLista.length < 60) res.semLista.push(VM.SHOPS[String(x.shopId)] + ' ' + String(x.itemSku || '') + ' ' + x.itemId + ' ' + (VM.st.it[id].s || '') + ' ' + String(VM.st.it[id].m || '').slice(0, 40)); } }
     VM.S.st = 'conferido'; VM.ver = res; title(); L('conferido ' + JSON.stringify(res).slice(0, 300)); return res;
   };
 })();
